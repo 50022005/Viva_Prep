@@ -1,32 +1,102 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import SessionModel
+from app.models import CodeUnit, Project, Question, SessionModel, Turn
 from app.schemas import (
     AnswerSubmit,
+    EvidenceItem,
+    QuestionResponse,
     SessionCreate,
     SessionReportResponse,
     SessionResponse,
     TurnResponse,
 )
+from app.viva.assess import assess_student_answer
+from app.viva.policy import decide_next_step, generate_followup_question
+from app.viva.question_gen import generate_viva_question
+from app.viva.report_gen import generate_session_report
+from app.viva.topic_selector import select_next_topic
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
 
+def _build_question_response(q: Question, db: Session) -> QuestionResponse:
+    """Build API question response including evidence snippet details."""
+    evidence_items = []
+    if q.evidence_unit_ids:
+        units = db.query(CodeUnit).filter(CodeUnit.id.in_(q.evidence_unit_ids)).all()
+        project = db.query(Project).filter(Project.id == units[0].project_id).first() if units else None
+        sha = project.commit_sha if project else "head"
+        sha_short = sha[:7]
+
+        for u in units:
+            evidence_items.append(
+                EvidenceItem(
+                    unit_id=u.id,
+                    file_path=u.file_path,
+                    qualified_name=u.qualified_name,
+                    start_line=u.start_line,
+                    end_line=u.end_line,
+                    source_snippet=u.source[:1500],
+                    commit_sha=sha,
+                    reference_string=f"{u.file_path}:{u.start_line}-{u.end_line} @ {sha_short}"
+                )
+            )
+
+    return QuestionResponse(
+        id=q.id,
+        session_id=q.session_id,
+        category=q.category,
+        difficulty=q.difficulty,
+        text=q.text,
+        evidence_units=evidence_items,
+        key_points=q.key_points or []
+    )
+
+
 @router.post("", response_model=SessionResponse)
 def create_session(payload: SessionCreate, db: Session = Depends(get_db)):
-    """Initialize a viva session and generate initial question."""
+    """Initialize a viva session and generate the initial evidence-grounded question."""
+    project = db.query(Project).filter(Project.id == payload.project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
     session = SessionModel(
+        id=str(uuid.uuid4()),
         project_id=payload.project_id,
         difficulty=payload.difficulty.value,
         focus_categories=[c.value for c in payload.focus_categories],
         max_questions=payload.max_questions,
-        status="in_progress",
+        status="in_progress"
     )
     db.add(session)
     db.commit()
     db.refresh(session)
+
+    # Deterministically select first topic and generate question
+    try:
+        target_unit, category = select_next_topic(
+            project_id=project.id,
+            session_id=session.id,
+            db=db,
+            focus_categories=session.focus_categories
+        )
+
+        initial_question = generate_viva_question(
+            project_id=project.id,
+            session_id=session.id,
+            target_unit=target_unit,
+            category=category,
+            difficulty=session.difficulty,
+            db=db
+        )
+        current_q_resp = _build_question_response(initial_question, db)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate initial question: {e}") from e
+
     return SessionResponse(
         id=session.id,
         project_id=session.project_id,
@@ -35,44 +105,129 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)):
         max_questions=session.max_questions,
         status=session.status,
         created_at=session.created_at,
-        current_question=None,
+        current_question=current_q_resp
+    )
+
+
+@router.get("/{session_id}", response_model=SessionResponse)
+def get_session(session_id: str, db: Session = Depends(get_db)):
+    """Retrieve session state and current active question."""
+    session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    # Get latest question in session
+    latest_q = (
+        db.query(Question)
+        .filter(Question.session_id == session_id)
+        .order_by(Question.created_at.desc())
+        .first()
+    )
+    q_resp = _build_question_response(latest_q, db) if latest_q else None
+
+    return SessionResponse(
+        id=session.id,
+        project_id=session.project_id,
+        difficulty=session.difficulty,
+        focus_categories=session.focus_categories,
+        max_questions=session.max_questions,
+        status=session.status,
+        created_at=session.created_at,
+        current_question=q_resp
     )
 
 
 @router.post("/{session_id}/answer", response_model=TurnResponse)
 def submit_answer(session_id: str, payload: AnswerSubmit, db: Session = Depends(get_db)):
-    """Evaluate student viva answer, update marks, and provide next action."""
+    """
+    Evaluate student viva answer, record turn, execute adaptive policy,
+    and return next question or complete session.
+    """
     session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
-    # Stub for Phase 1/Phase 2
-    return TurnResponse(
-        turn_id="stub-turn-1",
+
+    if session.status == "completed":
+        raise HTTPException(status_code=400, detail="Viva session is already completed.")
+
+    # Find the current active question (latest without an answer turn)
+    active_q = (
+        db.query(Question)
+        .filter(Question.session_id == session_id)
+        .order_by(Question.created_at.desc())
+        .first()
+    )
+    if not active_q:
+        raise HTTPException(status_code=400, detail="No active question found in session.")
+
+    # 1. Assess Answer
+    assessment = assess_student_answer(
+        question=active_q,
+        student_answer=payload.answer_text,
+        db=db
+    )
+
+    # Find parent turn if this is a follow-up
+    last_turn = (
+        db.query(Turn)
+        .filter(Turn.session_id == session_id)
+        .order_by(Turn.created_at.desc())
+        .first()
+    )
+
+    # 2. Persist Turn
+    turn = Turn(
+        id=str(uuid.uuid4()),
         session_id=session.id,
-        question_id="stub-question-1",
-        score=1.0,
-        model_outcome="correct_complete",
-        rule_outcome="correct_complete",
-        key_point_marks=[],
-        feedback={"text": "Answer received."},
-        next_question=None,
-        session_completed=False,
+        question_id=active_q.id,
+        parent_turn_id=last_turn.id if last_turn else None,
+        answer_text=payload.answer_text,
+        key_point_marks=assessment.key_point_marks,
+        model_outcome=assessment.model_outcome,
+        rule_outcome=assessment.rule_outcome,
+        score=assessment.score,
+        feedback=assessment.feedback
+    )
+    db.add(turn)
+    db.commit()
+    db.refresh(turn)
+
+    # 3. Apply Adaptive Policy
+    next_action = decide_next_step(session=session, last_turn=turn, db=db)
+
+    next_question_resp = None
+    if next_action.end_session:
+        session.status = "completed"
+        db.commit()
+    else:
+        # Generate next question
+        next_q = generate_followup_question(
+            session=session,
+            action=next_action,
+            parent_turn=turn,
+            db=db
+        )
+        next_question_resp = _build_question_response(next_q, db)
+
+    return TurnResponse(
+        turn_id=turn.id,
+        session_id=session.id,
+        question_id=active_q.id,
+        score=turn.score,
+        model_outcome=turn.model_outcome or "incomplete",
+        rule_outcome=turn.rule_outcome or "incomplete",
+        key_point_marks=turn.key_point_marks or [],
+        feedback=turn.feedback or {},
+        next_question=next_question_resp,
+        session_completed=(session.status == "completed")
     )
 
 
 @router.get("/{session_id}/report", response_model=SessionReportResponse)
 def get_session_report(session_id: str, db: Session = Depends(get_db)):
     """Generate final deterministic session report."""
-    session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
-    if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
-    return SessionReportResponse(
-        session_id=session.id,
-        project_id=session.project_id,
-        overall_score=0.0,
-        category_scores={},
-        difficulty_scores={},
-        missed_key_points=[],
-        revision_topics=[],
-        summary="Session report initialized.",
-    )
+    try:
+        report_data = generate_session_report(session_id=session_id, db=db)
+        return SessionReportResponse(**report_data)
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
