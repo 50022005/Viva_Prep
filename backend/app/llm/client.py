@@ -43,9 +43,7 @@ class RateLimiter:
         self.semaphore.release()
 
 
-_global_rate_limiter = RateLimiter(
-    rpm_limit=settings.GROQ_RPM_LIMIT, concurrency=settings.GROQ_CONCURRENCY
-)
+_global_rate_limiter = RateLimiter(rpm_limit=settings.GROQ_RPM_LIMIT, concurrency=settings.GROQ_CONCURRENCY)
 
 
 class ResponseCache:
@@ -256,9 +254,7 @@ class LLMClient:
                 # Check for 429 rate limit or retry-after
                 if "429" in err_str or "rate limit" in err_str.lower():
                     sleep_time = backoff + random.uniform(0.5, 1.5)
-                    logger.warning(
-                        f"Groq 429 Rate Limit encountered. Retrying in {sleep_time:.1f}s..."
-                    )
+                    logger.warning(f"Groq 429 Rate Limit encountered. Retrying in {sleep_time:.1f}s...")
                     time.sleep(sleep_time)
                     backoff *= 2.0
                 elif attempt < max_retries - 1:
@@ -298,9 +294,7 @@ class LLMClient:
             data = json.loads(content)
             return schema.model_validate(data)
         except (json.JSONDecodeError, ValidationError) as val_err:
-            logger.warning(
-                f"Pydantic validation failed for {schema.__name__}: {val_err}. Retrying once..."
-            )
+            logger.warning(f"Pydantic validation failed for {schema.__name__}: {val_err}. Retrying once...")
             # Retry once with error feedback
             retry_messages = list(messages) + [
                 {"role": "assistant", "content": content},

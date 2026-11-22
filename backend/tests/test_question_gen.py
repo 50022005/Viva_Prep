@@ -15,6 +15,7 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures"
 @pytest.fixture(scope="module")
 def qgen_project_and_session():
     from app.db import SessionLocal
+
     db = SessionLocal()
     try:
         # Check existing or create
@@ -24,7 +25,7 @@ def qgen_project_and_session():
                 name="qgen-test-repo",
                 repo_url=str(FIXTURES_DIR / "sample_repo"),
                 commit_sha="qgensha1234567890",
-                status="pending"
+                status="pending",
             )
             db.add(proj)
             db.commit()
@@ -34,7 +35,7 @@ def qgen_project_and_session():
                 repo_url=proj.repo_url,
                 commit_sha=proj.commit_sha,
                 report_file_path=str(FIXTURES_DIR / "sample_report.pdf"),
-                db=db
+                db=db,
             )
 
         sess = SessionModel(
@@ -42,7 +43,7 @@ def qgen_project_and_session():
             difficulty="intermediate",
             focus_categories=[c.value for c in CategoryEnum],
             max_questions=20,
-            status="in_progress"
+            status="in_progress",
         )
         db.add(sess)
         db.commit()
@@ -63,7 +64,7 @@ def test_validators_each_rule(qgen_project_and_session, db_session):
         question="What does this function do?",
         evidence_unit_ids=[unit.id],
         report_chunk_ids=[],
-        key_points=[{"id": "1", "statement": "a"}, {"id": "2", "statement": "b"}, {"id": "3", "statement": "c"}]
+        key_points=[{"id": "1", "statement": "a"}, {"id": "2", "statement": "b"}, {"id": "3", "statement": "c"}],
     )
     res1 = validate_question(cand1, proj_id, sess_id, db_session)
     assert not res1.valid
@@ -76,7 +77,7 @@ def test_validators_each_rule(qgen_project_and_session, db_session):
         question="What does this function do?",
         evidence_unit_ids=[unit.id],
         report_chunk_ids=[],
-        key_points=[{"id": "1", "statement": "a"}, {"id": "2", "statement": "b"}, {"id": "3", "statement": "c"}]
+        key_points=[{"id": "1", "statement": "a"}, {"id": "2", "statement": "b"}, {"id": "3", "statement": "c"}],
     )
     res2 = validate_question(cand2, proj_id, sess_id, db_session)
     assert not res2.valid
@@ -89,7 +90,7 @@ def test_validators_each_rule(qgen_project_and_session, db_session):
         question="What does this function do?",
         evidence_unit_ids=[unit.id],
         report_chunk_ids=[],
-        key_points=[{"id": "1", "statement": "only one point"}]
+        key_points=[{"id": "1", "statement": "only one point"}],
     )
     res3 = validate_question(cand3, proj_id, sess_id, db_session)
     assert not res3.valid
@@ -102,7 +103,7 @@ def test_validators_each_rule(qgen_project_and_session, db_session):
         question="What does this function do?",
         evidence_unit_ids=["non-existent-uuid-1234"],
         report_chunk_ids=[],
-        key_points=[{"id": "1", "statement": "a"}, {"id": "2", "statement": "b"}, {"id": "3", "statement": "c"}]
+        key_points=[{"id": "1", "statement": "a"}, {"id": "2", "statement": "b"}, {"id": "3", "statement": "c"}],
     )
     res4 = validate_question(cand4, proj_id, sess_id, db_session)
     assert not res4.valid
@@ -115,7 +116,7 @@ def test_validators_each_rule(qgen_project_and_session, db_session):
         question="VivaPrep is an autonomous viva preparation system designed to evaluate student understanding of code",
         evidence_unit_ids=[unit.id],
         report_chunk_ids=[],
-        key_points=[{"id": "1", "statement": "a"}, {"id": "2", "statement": "b"}, {"id": "3", "statement": "c"}]
+        key_points=[{"id": "1", "statement": "a"}, {"id": "2", "statement": "b"}, {"id": "3", "statement": "c"}],
     )
     res5 = validate_question(cand5, proj_id, sess_id, db_session)
     assert not res5.valid
@@ -157,7 +158,7 @@ def test_generate_20_questions_pass_validators(qgen_project_and_session, db_sess
             target_unit=unit,
             category=category,
             difficulty=difficulty,
-            db=db_session
+            db=db_session,
         )
 
         assert q.id is not None
@@ -171,7 +172,7 @@ def test_generate_20_questions_pass_validators(qgen_project_and_session, db_sess
             question=q.text,
             evidence_unit_ids=q.evidence_unit_ids,
             report_chunk_ids=q.report_chunk_ids,
-            key_points=q.key_points
+            key_points=q.key_points,
         )
         val = validate_question(cand, proj_id, None, db_session)
         assert val.valid is True, f"Question {i} failed validation: {val.error}"

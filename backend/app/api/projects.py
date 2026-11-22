@@ -20,7 +20,7 @@ def create_project(
     repo_url: str = Form(...),
     commit_sha: Optional[str] = Form(None),
     report: Optional[UploadFile] = File(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """
     Start ingestion for a project repository and optional PDF report.
@@ -42,7 +42,7 @@ def create_project(
         repo_url=repo_url,
         commit_sha=commit_sha or "HEAD",
         report_filename=report_filename,
-        status="pending"
+        status="pending",
     )
     db.add(project)
     db.commit()
@@ -54,7 +54,7 @@ def create_project(
         project_id=project.id,
         repo_url=repo_url,
         commit_sha=commit_sha,
-        report_file_path=report_saved_path
+        report_file_path=report_saved_path,
     )
 
     return ProjectResponse(
@@ -67,7 +67,7 @@ def create_project(
         created_at=project.created_at,
         code_units_count=0,
         edges_count=0,
-        report_chunks_count=0
+        report_chunks_count=0,
     )
 
 
@@ -88,5 +88,5 @@ def get_project(project_id: str, db: Session = Depends(get_db)):
         created_at=project.created_at,
         code_units_count=len(project.code_units),
         edges_count=len(project.edges),
-        report_chunks_count=len(project.report_chunks)
+        report_chunks_count=len(project.report_chunks),
     )

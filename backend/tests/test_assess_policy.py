@@ -82,7 +82,7 @@ def test_policy_decisions_every_row(db_session):
         name="policy-test-proj",
         repo_url="https://github.com/test/policy-test",
         commit_sha="policysha123",
-        status="ready"
+        status="ready",
     )
     db_session.add(proj)
     db_session.commit()
@@ -95,7 +95,7 @@ def test_policy_decisions_every_row(db_session):
         kind="function",
         start_line=1,
         end_line=10,
-        source="def fn_one(): pass"
+        source="def fn_one(): pass",
     )
     u2 = CodeUnit(
         project_id=proj.id,
@@ -105,7 +105,7 @@ def test_policy_decisions_every_row(db_session):
         kind="function",
         start_line=15,
         end_line=25,
-        source="def fn_two(): pass"
+        source="def fn_two(): pass",
     )
     db_session.add_all([u1, u2])
     db_session.commit()
@@ -115,7 +115,7 @@ def test_policy_decisions_every_row(db_session):
         difficulty="intermediate",
         focus_categories=["code_understanding"],
         max_questions=6,
-        status="in_progress"
+        status="in_progress",
     )
     db_session.add(sess)
     db_session.commit()
@@ -129,7 +129,7 @@ def test_policy_decisions_every_row(db_session):
         evidence_unit_ids=[u1.id],
         key_points=[{"id": "kp1", "statement": "Does thing"}],
         prompt_version="v1",
-        model="mock-model"
+        model="mock-model",
     )
     db_session.add(q1)
     db_session.commit()
@@ -140,7 +140,7 @@ def test_policy_decisions_every_row(db_session):
         question_id=q1.id,
         answer_text="Correct answer",
         score=1.0,
-        rule_outcome=RuleOutcomeEnum.correct_complete.value
+        rule_outcome=RuleOutcomeEnum.correct_complete.value,
     )
     db_session.add(t_correct)
     db_session.commit()
@@ -156,7 +156,7 @@ def test_policy_decisions_every_row(db_session):
         answer_text="Partial answer",
         score=0.5,
         rule_outcome=RuleOutcomeEnum.incomplete.value,
-        key_point_marks=[{"id": "kp1", "status": "missing"}]
+        key_point_marks=[{"id": "kp1", "status": "missing"}],
     )
     db_session.add(t_inc)
     db_session.commit()
@@ -171,7 +171,7 @@ def test_policy_decisions_every_row(db_session):
         answer_text="Answer with mistake",
         score=0.25,
         rule_outcome=RuleOutcomeEnum.partially_correct.value,
-        key_point_marks=[{"id": "kp1", "status": "contradicted"}]
+        key_point_marks=[{"id": "kp1", "status": "contradicted"}],
     )
     db_session.add(t_part)
     db_session.commit()
@@ -185,7 +185,7 @@ def test_policy_decisions_every_row(db_session):
         question_id=q1.id,
         answer_text="Completely confused",
         score=0.0,
-        rule_outcome=RuleOutcomeEnum.conceptual_misunderstanding.value
+        rule_outcome=RuleOutcomeEnum.conceptual_misunderstanding.value,
     )
     db_session.add(t_mis)
     db_session.commit()
@@ -204,7 +204,7 @@ def test_policy_decisions_every_row(db_session):
         evidence_unit_ids=[u1.id],
         key_points=[{"id": "kp1", "statement": "pt1"}],
         prompt_version="v1",
-        model="mock-model"
+        model="mock-model",
     )
     q_fu2 = Question(
         session_id=sess.id,
@@ -215,7 +215,7 @@ def test_policy_decisions_every_row(db_session):
         evidence_unit_ids=[u1.id],
         key_points=[{"id": "kp1", "statement": "pt1"}],
         prompt_version="v1",
-        model="mock-model"
+        model="mock-model",
     )
     db_session.add_all([q_fu1, q_fu2])
     db_session.commit()
@@ -225,7 +225,7 @@ def test_policy_decisions_every_row(db_session):
         question_id=q_fu2.id,
         answer_text="Still incomplete after 2 follow-ups",
         score=0.5,
-        rule_outcome=RuleOutcomeEnum.incomplete.value
+        rule_outcome=RuleOutcomeEnum.incomplete.value,
     )
     db_session.add(t_capped)
     db_session.commit()
@@ -237,11 +237,9 @@ def test_policy_decisions_every_row(db_session):
 def test_end_to_end_viva_session_via_api(client, db_session):
     # Ingest fixture repo first
     from app.ingest.indexer import run_project_indexing
+
     proj = Project(
-        name="e2e-session-repo",
-        repo_url=str(FIXTURES_DIR / "sample_repo"),
-        commit_sha="e2esha123456",
-        status="pending"
+        name="e2e-session-repo", repo_url=str(FIXTURES_DIR / "sample_repo"), commit_sha="e2esha123456", status="pending"
     )
     db_session.add(proj)
     db_session.commit()
@@ -251,16 +249,19 @@ def test_end_to_end_viva_session_via_api(client, db_session):
         repo_url=proj.repo_url,
         commit_sha=proj.commit_sha,
         report_file_path=str(FIXTURES_DIR / "sample_report.pdf"),
-        db=db_session
+        db=db_session,
     )
 
     # 1. Create Session (POST /sessions)
-    create_res = client.post("/sessions", json={
-        "project_id": proj.id,
-        "difficulty": "intermediate",
-        "focus_categories": ["code_understanding"],
-        "max_questions": 4
-    })
+    create_res = client.post(
+        "/sessions",
+        json={
+            "project_id": proj.id,
+            "difficulty": "intermediate",
+            "focus_categories": ["code_understanding"],
+            "max_questions": 4,
+        },
+    )
     assert create_res.status_code == 200
     sess_data = create_res.json()
     sess_id = sess_data["id"]
@@ -271,9 +272,10 @@ def test_end_to_end_viva_session_via_api(client, db_session):
     assert len(q1["key_points"]) >= 3
 
     # 2. Submit Answer (POST /sessions/{id}/answer)
-    ans1_res = client.post(f"/sessions/{sess_id}/answer", json={
-        "answer_text": "We implement repetitive addition in the multiply loop and sum the items."
-    })
+    ans1_res = client.post(
+        f"/sessions/{sess_id}/answer",
+        json={"answer_text": "We implement repetitive addition in the multiply loop and sum the items."},
+    )
     assert ans1_res.status_code == 200
     turn1_data = ans1_res.json()
     assert turn1_data["score"] >= 0.0
@@ -281,9 +283,10 @@ def test_end_to_end_viva_session_via_api(client, db_session):
     assert "feedback" in turn1_data
 
     # 3. Submit Second Answer
-    ans2_res = client.post(f"/sessions/{sess_id}/answer", json={
-        "answer_text": "Calculator invokes compute which combines multiply and add with precision."
-    })
+    ans2_res = client.post(
+        f"/sessions/{sess_id}/answer",
+        json={"answer_text": "Calculator invokes compute which combines multiply and add with precision."},
+    )
     assert ans2_res.status_code == 200
 
     # 4. Get Session Report (GET /sessions/{id}/report)

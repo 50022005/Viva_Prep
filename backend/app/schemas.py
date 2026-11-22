@@ -38,9 +38,7 @@ class HealthResponse(BaseModel):
 class ProjectCreate(BaseModel):
     name: Optional[str] = None
     repo_url: str = Field(..., description="GitHub repository URL")
-    commit_sha: Optional[str] = Field(
-        None, description="Optional pinned commit SHA; resolves HEAD if omitted"
-    )
+    commit_sha: Optional[str] = Field(None, description="Optional pinned commit SHA; resolves HEAD if omitted")
 
 
 class CodeUnitSummary(BaseModel):

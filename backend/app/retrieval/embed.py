@@ -15,6 +15,7 @@ class EmbeddingService:
     Local embedding generator using fastembed with BAAI/bge-small-en-v1.5 (384d).
     Falls back to a deterministic normalized hash vector when offline or in test environments.
     """
+
     def __init__(self, model_name: str = settings.EMBEDDING_MODEL):
         self.model_name = model_name
         self.dim = settings.EMBEDDING_DIM
@@ -24,6 +25,7 @@ class EmbeddingService:
     def _init_model(self):
         try:
             from fastembed import TextEmbedding
+
             # Lazy initialize fastembed model
             self._model = TextEmbedding(model_name=self.model_name)
             logger.info(f"Loaded fastembed model: {self.model_name}")

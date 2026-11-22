@@ -52,9 +52,7 @@ class VectorType(TypeDecorator):
 is_sqlite = settings.DATABASE_URL.startswith("sqlite")
 connect_args = {"check_same_thread": False} if is_sqlite else {}
 
-engine = create_engine(
-    settings.DATABASE_URL, echo=False, connect_args=connect_args, pool_pre_ping=True
-)
+engine = create_engine(settings.DATABASE_URL, echo=False, connect_args=connect_args, pool_pre_ping=True)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
@@ -79,8 +77,6 @@ def init_db() -> None:
                 conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
                 conn.commit()
         except Exception as e:
-            logger.warning(
-                f"Could not enable pgvector extension (might already exist or non-superuser): {e}"
-            )
+            logger.warning(f"Could not enable pgvector extension (might already exist or non-superuser): {e}")
 
     Base.metadata.create_all(bind=engine)

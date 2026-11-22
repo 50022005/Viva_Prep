@@ -12,16 +12,27 @@ from app.config import settings
 logger = logging.getLogger("vivaprep.ingest.github")
 
 SKIP_DIRECTORIES = {
-    "venv", ".venv", "env", ".env", "node_modules", "__pycache__",
-    ".git", ".github", "dist", "build", "eggs", ".eggs", ".tox",
-    ".pytest_cache", ".ruff_cache", "site-packages"
+    "venv",
+    ".venv",
+    "env",
+    ".env",
+    "node_modules",
+    "__pycache__",
+    ".git",
+    ".github",
+    "dist",
+    "build",
+    "eggs",
+    ".eggs",
+    ".tox",
+    ".pytest_cache",
+    ".ruff_cache",
+    "site-packages",
 }
 
 
 def clone_or_fetch_repo(
-    repo_url: str,
-    commit_sha: Optional[str] = None,
-    dest_dir: Optional[str] = None
+    repo_url: str, commit_sha: Optional[str] = None, dest_dir: Optional[str] = None
 ) -> Tuple[Path, str]:
     """
     Clones a repository or uses a local path, checking out the pinned commit SHA.
@@ -78,9 +89,7 @@ def is_ignored(rel_path: Path, gitignore_patterns: List[str]) -> bool:
 
 
 def collect_python_files(
-    repo_path: Path,
-    max_files: int = settings.MAX_REPO_FILES,
-    max_size_bytes: int = settings.MAX_FILE_SIZE_BYTES
+    repo_path: Path, max_files: int = settings.MAX_REPO_FILES, max_size_bytes: int = settings.MAX_FILE_SIZE_BYTES
 ) -> List[Path]:
     """
     Collects .py files respecting size limits and ignoring vendored/irrelevant paths.

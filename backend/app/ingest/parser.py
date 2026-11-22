@@ -48,6 +48,7 @@ def _get_call_name(node: ast.Call) -> Optional[str]:
 
 class CallAndBranchVisitor(ast.NodeVisitor):
     """Walk an AST subtree to collect called functions and check for control branching."""
+
     def __init__(self):
         self.calls: Set[str] = set()
         self.has_branching = False
@@ -139,14 +140,14 @@ def parse_python_file(file_path: Path, repo_root: Path) -> List[ParsedUnit]:
             docstring=module_doc,
             calls=file_visitor.calls,
             imports=module_imports,
-            has_branching=file_visitor.has_branching
+            has_branching=file_visitor.has_branching,
         )
     )
 
     # 2. Extract classes, functions, and methods
     def extract_slice(start: int, end: int) -> str:
         # 1-indexed to 0-indexed
-        return "\n".join(lines[start - 1:end])
+        return "\n".join(lines[start - 1 : end])
 
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -166,7 +167,7 @@ def parse_python_file(file_path: Path, repo_root: Path) -> List[ParsedUnit]:
                     docstring=ast.get_docstring(node),
                     calls=visitor.calls,
                     imports=module_imports,
-                    has_branching=visitor.has_branching
+                    has_branching=visitor.has_branching,
                 )
             )
 
@@ -189,7 +190,7 @@ def parse_python_file(file_path: Path, repo_root: Path) -> List[ParsedUnit]:
                     docstring=ast.get_docstring(node),
                     calls=c_visitor.calls,
                     imports=module_imports,
-                    has_branching=c_visitor.has_branching
+                    has_branching=c_visitor.has_branching,
                 )
             )
 
@@ -212,7 +213,7 @@ def parse_python_file(file_path: Path, repo_root: Path) -> List[ParsedUnit]:
                             docstring=ast.get_docstring(item),
                             calls=m_visitor.calls,
                             imports=module_imports,
-                            has_branching=m_visitor.has_branching
+                            has_branching=m_visitor.has_branching,
                         )
                     )
 

@@ -32,9 +32,7 @@ def test_models_crud(db_session):
     assert len(unit.embedding) == 384
 
     # 3. Edge
-    edge = Edge(
-        project_id=proj.id, src_unit_id=unit.id, dst_unit_id=None, dst_name="sum", kind="calls"
-    )
+    edge = Edge(project_id=proj.id, src_unit_id=unit.id, dst_unit_id=None, dst_name="sum", kind="calls")
     db_session.add(edge)
     db_session.commit()
     assert edge.id is not None

@@ -13,6 +13,7 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures"
 def indexed_project_id():
     """Ensure sample fixture repo is indexed into DB for retrieval tests."""
     from app.db import SessionLocal
+
     db = SessionLocal()
     try:
         # Check if already exists
@@ -24,7 +25,7 @@ def indexed_project_id():
             name="sample-retrieval-repo",
             repo_url=str(FIXTURES_DIR / "sample_repo"),
             commit_sha="c0ffee1234567890",
-            status="pending"
+            status="pending",
         )
         db.add(proj)
         db.commit()
@@ -35,7 +36,7 @@ def indexed_project_id():
             repo_url=proj.repo_url,
             commit_sha=proj.commit_sha,
             report_file_path=str(FIXTURES_DIR / "sample_report.pdf"),
-            db=db
+            db=db,
         )
         return proj.id
     finally:
@@ -47,13 +48,7 @@ def test_retrieval_all_four_strategies(indexed_project_id, db_session):
     strategies = ["naive", "bm25", "hybrid", "hybrid_graph"]
 
     for strat in strategies:
-        results = retrieve(
-            project_id=indexed_project_id,
-            query=query,
-            k=3,
-            strategy=strat,
-            db=db_session
-        )
+        results = retrieve(project_id=indexed_project_id, query=query, k=3, strategy=strat, db=db_session)
 
         assert len(results) > 0, f"Strategy {strat} returned empty results"
         for item in results:

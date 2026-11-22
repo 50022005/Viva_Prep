@@ -15,13 +15,11 @@ class EdgeData:
     kind: str  # calls | imports
 
 
-def build_call_graph(
-    units_with_ids: List[Tuple[str, ParsedUnit]]
-) -> List[EdgeData]:
+def build_call_graph(units_with_ids: List[Tuple[str, ParsedUnit]]) -> List[EdgeData]:
     """
     Builds call and import edges between code units using import maps and name matching.
     Resolves destination units locally when possible; keeps unresolved names in dst_name.
-    
+
     Limitation Note:
     Dynamic dispatches, monkey-patching, and runtime reflection cannot be statically resolved.
     """
@@ -49,14 +47,7 @@ def build_call_graph(
                     matches = by_name.get(imp.split(".")[-1], [])
                     if len(matches) == 1:
                         dst_id = matches[0][0]
-                edges.append(
-                    EdgeData(
-                        src_unit_id=src_id,
-                        dst_unit_id=dst_id,
-                        dst_name=imp,
-                        kind="imports"
-                    )
-                )
+                edges.append(EdgeData(src_unit_id=src_id, dst_unit_id=dst_id, dst_name=imp, kind="imports"))
 
         # 2. Call edges
         for raw_call in src_unit.calls:
@@ -83,14 +74,7 @@ def build_call_graph(
                 if len(fn_cands) == 1:
                     resolved_dst_id = fn_cands[0][0]
 
-            edges.append(
-                EdgeData(
-                    src_unit_id=src_id,
-                    dst_unit_id=resolved_dst_id,
-                    dst_name=raw_call,
-                    kind="calls"
-                )
-            )
+            edges.append(EdgeData(src_unit_id=src_id, dst_unit_id=resolved_dst_id, dst_name=raw_call, kind="calls"))
 
     logger.info(f"Built {len(edges)} graph edges for {len(units_with_ids)} code units.")
     return edges

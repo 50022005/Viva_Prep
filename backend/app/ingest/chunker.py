@@ -2,12 +2,7 @@ import re
 from typing import List
 
 
-def chunk_text(
-    text: str,
-    target_chars: int = 1400,
-    min_chars: int = 200,
-    overlap_chars: int = 150
-) -> List[str]:
+def chunk_text(text: str, target_chars: int = 1400, min_chars: int = 200, overlap_chars: int = 150) -> List[str]:
     """
     Chunks text by paragraph or sentence boundaries into approximately 300-500 tokens (~1200-1600 chars).
     """

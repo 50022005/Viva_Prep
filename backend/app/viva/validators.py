@@ -43,11 +43,11 @@ def has_long_verbatim_span(text_a: str, text_b: str, span_words: int = 8) -> boo
 
     b_spans = set()
     for i in range(len(words_b) - span_words + 1):
-        span = " ".join(words_b[i:i + span_words])
+        span = " ".join(words_b[i : i + span_words])
         b_spans.add(span)
 
     for i in range(len(words_a) - span_words + 1):
-        span = " ".join(words_a[i:i + span_words])
+        span = " ".join(words_a[i : i + span_words])
         if span in b_spans:
             return True
     return False
@@ -59,7 +59,7 @@ def validate_question(
     session_id: Optional[str],
     db: Session,
     report_sim_threshold: float = 0.82,
-    duplicate_sim_threshold: float = 0.85
+    duplicate_sim_threshold: float = 0.85,
 ) -> ValidationResult:
     """
     Deterministic validator enforcing Section 5.3 rules:
@@ -85,14 +85,13 @@ def validate_question(
         return ValidationResult(valid=False, error="At least one evidence_unit_id is required")
 
     for uid in candidate.evidence_unit_ids:
-        unit = db.query(CodeUnit).filter(
-            CodeUnit.id == uid,
-            CodeUnit.project_id == project_id
-        ).first()
+        unit = db.query(CodeUnit).filter(CodeUnit.id == uid, CodeUnit.project_id == project_id).first()
         if not unit:
             return ValidationResult(valid=False, error=f"Evidence unit '{uid}' does not exist in project {project_id}")
         if unit.start_line <= 0 or unit.end_line < unit.start_line:
-            return ValidationResult(valid=False, error=f"Evidence unit '{uid}' has invalid line span {unit.start_line}-{unit.end_line}")
+            return ValidationResult(
+                valid=False, error=f"Evidence unit '{uid}' has invalid line span {unit.start_line}-{unit.end_line}"
+            )
 
     # 4. Report plagiarism / recall check
     embedder = get_embedding_service()
@@ -103,8 +102,7 @@ def validate_question(
         # Check verbatim overlap (8+ words)
         if has_long_verbatim_span(candidate.question, rc.text, span_words=8):
             return ValidationResult(
-                valid=False,
-                error=f"Question contains verbatim span from report chunk {rc.id} (section: {rc.section})"
+                valid=False, error=f"Question contains verbatim span from report chunk {rc.id} (section: {rc.section})"
             )
         # Check embedding similarity
         if rc.embedding:
@@ -112,7 +110,7 @@ def validate_question(
             if sim >= report_sim_threshold:
                 return ValidationResult(
                     valid=False,
-                    error=f"Question too similar to report chunk {rc.id} (sim: {sim:.3f} >= {report_sim_threshold})"
+                    error=f"Question too similar to report chunk {rc.id} (sim: {sim:.3f} >= {report_sim_threshold})",
                 )
 
     # 5. Session near-duplicate check
@@ -123,8 +121,7 @@ def validate_question(
             sim = cosine_similarity(question_vec, eq_vec)
             if sim >= duplicate_sim_threshold:
                 return ValidationResult(
-                    valid=False,
-                    error=f"Question is duplicate of prior question {eq.id} (similarity: {sim:.3f})"
+                    valid=False, error=f"Question is duplicate of prior question {eq.id} (similarity: {sim:.3f})"
                 )
 
     return ValidationResult(valid=True)

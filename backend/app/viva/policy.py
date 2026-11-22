@@ -21,7 +21,7 @@ FOLLOWUP_PROMPT_PATH = Path(__file__).parent.parent / "llm" / "prompts" / "follo
 DIFFICULTY_LEVELS = [
     DifficultyEnum.introductory.value,
     DifficultyEnum.intermediate.value,
-    DifficultyEnum.advanced.value
+    DifficultyEnum.advanced.value,
 ]
 
 
@@ -49,11 +49,7 @@ class NextAction:
     end_session: bool = False
 
 
-def decide_next_step(
-    session: SessionModel,
-    last_turn: Turn,
-    db: Session
-) -> NextAction:
+def decide_next_step(session: SessionModel, last_turn: Turn, db: Session) -> NextAction:
     """
     Pure deterministic adaptive policy adhering strictly to Section 5.5 rules:
     - correct_complete: raise difficulty one level or move to new topic
@@ -86,23 +82,22 @@ def decide_next_step(
         rule_outcome == RuleOutcomeEnum.correct_complete.value or num_followups_on_current_topic >= 2
     ):
         return NextAction(
-            action_type="end_session",
-            end_session=True,
-            follow_up_reason="Session max_questions topics completed."
+            action_type="end_session", end_session=True, follow_up_reason="Session max_questions topics completed."
         )
 
     # Check topic follow-up cap (at most 2 follow-ups per topic)
     if num_followups_on_current_topic >= 2 or rule_outcome == RuleOutcomeEnum.correct_complete.value:
         # Move to a new topic!
         new_unit, new_cat = select_next_topic(
-            project_id=session.project_id,
-            session_id=session.id,
-            db=db,
-            focus_categories=session.focus_categories
+            project_id=session.project_id, session_id=session.id, db=db, focus_categories=session.focus_categories
         )
 
         # If correct_complete, raise difficulty
-        next_diff = raise_difficulty(last_question.difficulty) if rule_outcome == RuleOutcomeEnum.correct_complete.value else last_question.difficulty
+        next_diff = (
+            raise_difficulty(last_question.difficulty)
+            if rule_outcome == RuleOutcomeEnum.correct_complete.value
+            else last_question.difficulty
+        )
 
         return NextAction(
             action_type="new_topic",
@@ -110,7 +105,7 @@ def decide_next_step(
             target_category=new_cat,
             target_difficulty=next_diff,
             follow_up_reason="Completed topic or reached 2 follow-ups cap; progressing to new topic.",
-            end_session=False
+            end_session=False,
         )
 
     # Adaptive follow-ups on current topic (under 2 follow-ups cap):
@@ -124,22 +119,23 @@ def decide_next_step(
             target_difficulty=last_question.difficulty,
             follow_up_reason="Probing missing key points from prior turn.",
             unmet_key_points=unmet,
-            end_session=False
+            end_session=False,
         )
 
     elif rule_outcome == RuleOutcomeEnum.partially_correct.value:
         # Find a neighboring unit (caller or callee) as a hint
-        outgoing = db.query(Edge).filter(
-            Edge.src_unit_id == target_unit_id,
-            Edge.kind == "calls",
-            Edge.dst_unit_id.isnot(None)
-        ).first()
-        incoming = db.query(Edge).filter(
-            Edge.dst_unit_id == target_unit_id,
-            Edge.kind == "calls"
-        ).first()
+        outgoing = (
+            db.query(Edge)
+            .filter(Edge.src_unit_id == target_unit_id, Edge.kind == "calls", Edge.dst_unit_id.isnot(None))
+            .first()
+        )
+        incoming = db.query(Edge).filter(Edge.dst_unit_id == target_unit_id, Edge.kind == "calls").first()
         neighbor = outgoing or incoming
-        hint_id = neighbor.dst_unit_id if (neighbor and neighbor == outgoing) else (neighbor.src_unit_id if neighbor else None)
+        hint_id = (
+            neighbor.dst_unit_id
+            if (neighbor and neighbor == outgoing)
+            else (neighbor.src_unit_id if neighbor else None)
+        )
 
         return NextAction(
             action_type="followup_correction",
@@ -149,7 +145,7 @@ def decide_next_step(
             follow_up_reason="Asking for correction with neighboring unit hint.",
             unmet_key_points=unmet,
             hint_unit_id=hint_id,
-            end_session=False
+            end_session=False,
         )
 
     elif rule_outcome == RuleOutcomeEnum.conceptual_misunderstanding.value:
@@ -162,7 +158,7 @@ def decide_next_step(
             target_difficulty=foundational_diff,
             follow_up_reason="Foundational concept clarification before returning to implementation.",
             unmet_key_points=unmet,
-            end_session=False
+            end_session=False,
         )
 
     # Default fallback: new topic
@@ -172,16 +168,12 @@ def decide_next_step(
         target_unit_id=new_unit.id,
         target_category=new_cat,
         target_difficulty=last_question.difficulty,
-        end_session=False
+        end_session=False,
     )
 
 
 def generate_followup_question(
-    session: SessionModel,
-    action: NextAction,
-    parent_turn: Turn,
-    db: Session,
-    llm_client: Optional[LLMClient] = None
+    session: SessionModel, action: NextAction, parent_turn: Turn, db: Session, llm_client: Optional[LLMClient] = None
 ) -> Question:
     """Generate follow-up question using action specification."""
     if action.action_type == "new_topic":
@@ -193,7 +185,7 @@ def generate_followup_question(
             category=action.target_category,
             difficulty=action.target_difficulty,
             db=db,
-            llm_client=llm_client
+            llm_client=llm_client,
         )
 
     client = llm_client or LLMClient()
@@ -202,8 +194,10 @@ def generate_followup_question(
 
     parent_q = db.query(Question).filter(Question.id == parent_turn.question_id).first()
 
-    prompt_template = FOLLOWUP_PROMPT_PATH.read_text(encoding="utf-8") if FOLLOWUP_PROMPT_PATH.exists() else (
-        "Generate adaptive follow-up viva question based on unmet key points. Output JSON."
+    prompt_template = (
+        FOLLOWUP_PROMPT_PATH.read_text(encoding="utf-8")
+        if FOLLOWUP_PROMPT_PATH.exists()
+        else ("Generate adaptive follow-up viva question based on unmet key points. Output JSON.")
     )
 
     prompt = prompt_template.format(
@@ -212,12 +206,12 @@ def generate_followup_question(
         prior_question=parent_q.text if parent_q else "",
         student_answer=parent_turn.answer_text,
         unit_context=f"{unit.name} ({unit.file_path}:{unit.start_line}-{unit.end_line})",
-        neighbor_context=f"{hint_unit.name} in {hint_unit.file_path}" if hint_unit else "None"
+        neighbor_context=f"{hint_unit.name} in {hint_unit.file_path}" if hint_unit else "None",
     )
 
     messages = [
         {"role": "system", "content": "You generate adaptive viva follow-up questions. Return valid JSON."},
-        {"role": "user", "content": prompt}
+        {"role": "user", "content": prompt},
     ]
 
     raw_response = client.call_raw(messages=messages, purpose="followup_gen", prompt_version="v1", json_mode=True)
@@ -229,12 +223,15 @@ def generate_followup_question(
             question=data.get("question", f"Could you elaborate on {unit.name} regarding the missing aspects?"),
             evidence_unit_ids=[unit.id],
             report_chunk_ids=[],
-            key_points=data.get("key_points", [
-                {"id": "kp1", "statement": f"Explains {unit.name} details."},
-                {"id": "kp2", "statement": "Clarifies edge cases."},
-                {"id": "kp3", "statement": "Connects to caller/callee components."}
-            ]),
-            rationale=data.get("rationale", "Follow-up question.")
+            key_points=data.get(
+                "key_points",
+                [
+                    {"id": "kp1", "statement": f"Explains {unit.name} details."},
+                    {"id": "kp2", "statement": "Clarifies edge cases."},
+                    {"id": "kp3", "statement": "Connects to caller/callee components."},
+                ],
+            ),
+            rationale=data.get("rationale", "Follow-up question."),
         )
     except Exception:
         cand = generate_fallback_template_question(unit, action.target_category, action.target_difficulty)
@@ -254,7 +251,7 @@ def generate_followup_question(
         report_chunk_ids=cand.report_chunk_ids,
         key_points=cand.key_points,
         prompt_version="v1",
-        model=client.model
+        model=client.model,
     )
     db.add(new_q)
     db.commit()

@@ -20,11 +20,7 @@ STRATEGIES = {
 
 
 def retrieve(
-    project_id: str,
-    query: str,
-    k: int = 5,
-    strategy: str = "hybrid_graph",
-    db: Optional[Session] = None
+    project_id: str, query: str, k: int = 5, strategy: str = "hybrid_graph", db: Optional[Session] = None
 ) -> List[Evidence]:
     """
     Common unified retrieval interface across all four strategies:

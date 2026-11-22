@@ -1,0 +1,2 @@
+# format: <git-url> <pinned-commit-sha>
+# Human/operator must add 6-8 public Python repositories and verify pinned SHAs.

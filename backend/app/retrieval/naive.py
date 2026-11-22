@@ -51,12 +51,7 @@ def _chunk_file_content(content: str, chunk_size: int = 1400, overlap: int = 200
     return chunks
 
 
-def retrieve_naive(
-    project_id: str,
-    query: str,
-    k: int = 5,
-    db: Session = None
-) -> List[Evidence]:
+def retrieve_naive(project_id: str, query: str, k: int = 5, db: Session = None) -> List[Evidence]:
     """
     Naive baseline retrieval:
     Fixed-size text chunks (~400 tokens) of raw files with dense embeddings only.
@@ -66,10 +61,7 @@ def retrieve_naive(
         return []
 
     # Get module units (representing raw files)
-    modules = db.query(CodeUnit).filter(
-        CodeUnit.project_id == project_id,
-        CodeUnit.kind == "module"
-    ).all()
+    modules = db.query(CodeUnit).filter(CodeUnit.project_id == project_id, CodeUnit.kind == "module").all()
 
     # Get non-module units for linking evidence back to actual code units
     all_units = db.query(CodeUnit).filter(CodeUnit.project_id == project_id).all()
@@ -127,7 +119,7 @@ def retrieve_naive(
                 source=text,
                 score=round(score, 4),
                 strategy="naive",
-                commit_sha=project.commit_sha
+                commit_sha=project.commit_sha,
             )
         )
 

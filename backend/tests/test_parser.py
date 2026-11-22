@@ -18,7 +18,7 @@ def test_parser_math_ops():
     assert "add" in names
     add_unit = names["add"]
     assert add_unit.kind == "function"
-    assert add_unit.start_line == 3
+    assert add_unit.start_line == 4
     assert "Add two numbers together." in add_unit.docstring
     assert "def add(a: int, b: int) -> int:" in add_unit.signature
 

@@ -70,13 +70,7 @@ def parse_pdf_report(pdf_path: Path) -> List[ParsedReportChunk]:
 
         page_chunks = chunk_text(page_body)
         for chunk in page_chunks:
-            chunks.append(
-                ParsedReportChunk(
-                    section=current_section,
-                    page=page_num,
-                    text=chunk
-                )
-            )
+            chunks.append(ParsedReportChunk(section=current_section, page=page_num, text=chunk))
 
     num_pages = len(doc)
     doc.close()

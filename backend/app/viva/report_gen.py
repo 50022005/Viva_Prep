@@ -9,11 +9,7 @@ from app.models import CodeUnit, Project, Question, SessionModel, Turn
 logger = logging.getLogger("vivaprep.viva.report_gen")
 
 
-def generate_session_report(
-    session_id: str,
-    db: Session,
-    llm_client: LLMClient = None
-) -> Dict[str, Any]:
+def generate_session_report(session_id: str, db: Session, llm_client: LLMClient = None) -> Dict[str, Any]:
     """
     Deterministic aggregation for the session report:
     - Overall score
@@ -41,7 +37,7 @@ def generate_session_report(
             "difficulty_scores": {},
             "missed_key_points": [],
             "revision_topics": [],
-            "summary": "No viva turns were recorded for this session."
+            "summary": "No viva turns were recorded for this session.",
         }
 
     # 1. Aggregate Scores
@@ -84,62 +80,60 @@ def generate_session_report(
                     if first_u:
                         evidence_ref = f"{first_u.file_path}:{first_u.start_line}-{first_u.end_line} @ {sha_short}"
 
-                missed_key_points.append({
-                    "turn_id": turn.id,
-                    "question_text": q.text,
-                    "key_point_id": kp_id,
-                    "statement": kp_stmt,
-                    "status": status,
-                    "evidence_ref": evidence_ref
-                })
+                missed_key_points.append(
+                    {
+                        "turn_id": turn.id,
+                        "question_text": q.text,
+                        "key_point_id": kp_id,
+                        "statement": kp_stmt,
+                        "status": status,
+                        "evidence_ref": evidence_ref,
+                    }
+                )
 
-    category_scores = {
-        cat: round(sum(vals) / len(vals), 2)
-        for cat, vals in category_buckets.items()
-    }
-    difficulty_scores = {
-        diff: round(sum(vals) / len(vals), 2)
-        for diff, vals in difficulty_buckets.items()
-    }
+    category_scores = {cat: round(sum(vals) / len(vals), 2) for cat, vals in category_buckets.items()}
+    difficulty_scores = {diff: round(sum(vals) / len(vals), 2) for diff, vals in difficulty_buckets.items()}
 
     # 2. Select 3 to 5 Revision Topics by lowest scores
-    sorted_units = sorted(
-        unit_scores.items(),
-        key=lambda item: sum(item[1]) / len(item[1])
-    )
+    sorted_units = sorted(unit_scores.items(), key=lambda item: sum(item[1]) / len(item[1]))
 
     revision_topics: List[Dict[str, Any]] = []
     for uid, u_scores in sorted_units[:5]:
         unit = db.query(CodeUnit).filter(CodeUnit.id == uid).first()
         if unit:
             avg_u_score = round(sum(u_scores) / len(u_scores), 2)
-            revision_topics.append({
-                "unit_id": unit.id,
-                "name": unit.name,
-                "qualified_name": unit.qualified_name,
-                "file_path": unit.file_path,
-                "reference": f"{unit.file_path}:{unit.start_line}-{unit.end_line} @ {sha_short}",
-                "average_score": avg_u_score,
-                "recommendation": f"Review logic flow, edge cases, and call dependencies in {unit.name}."
-            })
+            revision_topics.append(
+                {
+                    "unit_id": unit.id,
+                    "name": unit.name,
+                    "qualified_name": unit.qualified_name,
+                    "file_path": unit.file_path,
+                    "reference": f"{unit.file_path}:{unit.start_line}-{unit.end_line} @ {sha_short}",
+                    "average_score": avg_u_score,
+                    "recommendation": f"Review logic flow, edge cases, and call dependencies in {unit.name}.",
+                }
+            )
 
     # If fewer than 3, add other units with lowest performance
     if len(revision_topics) < 3:
-        all_units = db.query(CodeUnit).filter(
-            CodeUnit.project_id == session.project_id,
-            CodeUnit.kind.in_(["function", "method"])
-        ).all()
+        all_units = (
+            db.query(CodeUnit)
+            .filter(CodeUnit.project_id == session.project_id, CodeUnit.kind.in_(["function", "method"]))
+            .all()
+        )
         for u in all_units:
             if u.id not in [rt["unit_id"] for rt in revision_topics]:
-                revision_topics.append({
-                    "unit_id": u.id,
-                    "name": u.name,
-                    "qualified_name": u.qualified_name,
-                    "file_path": u.file_path,
-                    "reference": f"{u.file_path}:{u.start_line}-{u.end_line} @ {sha_short}",
-                    "average_score": 0.0,
-                    "recommendation": f"Inspect implementation details for {u.name}."
-                })
+                revision_topics.append(
+                    {
+                        "unit_id": u.id,
+                        "name": u.name,
+                        "qualified_name": u.qualified_name,
+                        "file_path": u.file_path,
+                        "reference": f"{u.file_path}:{u.start_line}-{u.end_line} @ {sha_short}",
+                        "average_score": 0.0,
+                        "recommendation": f"Inspect implementation details for {u.name}.",
+                    }
+                )
                 if len(revision_topics) >= 3:
                     break
 
@@ -160,5 +154,5 @@ def generate_session_report(
         "difficulty_scores": difficulty_scores,
         "missed_key_points": missed_key_points,
         "revision_topics": revision_topics,
-        "summary": summary
+        "summary": summary,
     }

@@ -42,7 +42,7 @@ def _build_question_response(q: Question, db: Session) -> QuestionResponse:
                     end_line=u.end_line,
                     source_snippet=u.source[:1500],
                     commit_sha=sha,
-                    reference_string=f"{u.file_path}:{u.start_line}-{u.end_line} @ {sha_short}"
+                    reference_string=f"{u.file_path}:{u.start_line}-{u.end_line} @ {sha_short}",
                 )
             )
 
@@ -53,7 +53,7 @@ def _build_question_response(q: Question, db: Session) -> QuestionResponse:
         difficulty=q.difficulty,
         text=q.text,
         evidence_units=evidence_items,
-        key_points=q.key_points or []
+        key_points=q.key_points or [],
     )
 
 
@@ -70,7 +70,7 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)):
         difficulty=payload.difficulty.value,
         focus_categories=[c.value for c in payload.focus_categories],
         max_questions=payload.max_questions,
-        status="in_progress"
+        status="in_progress",
     )
     db.add(session)
     db.commit()
@@ -79,10 +79,7 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)):
     # Deterministically select first topic and generate question
     try:
         target_unit, category = select_next_topic(
-            project_id=project.id,
-            session_id=session.id,
-            db=db,
-            focus_categories=session.focus_categories
+            project_id=project.id, session_id=session.id, db=db, focus_categories=session.focus_categories
         )
 
         initial_question = generate_viva_question(
@@ -91,7 +88,7 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)):
             target_unit=target_unit,
             category=category,
             difficulty=session.difficulty,
-            db=db
+            db=db,
         )
         current_q_resp = _build_question_response(initial_question, db)
     except Exception as e:
@@ -105,7 +102,7 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)):
         max_questions=session.max_questions,
         status=session.status,
         created_at=session.created_at,
-        current_question=current_q_resp
+        current_question=current_q_resp,
     )
 
 
@@ -117,12 +114,7 @@ def get_session(session_id: str, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Session not found")
 
     # Get latest question in session
-    latest_q = (
-        db.query(Question)
-        .filter(Question.session_id == session_id)
-        .order_by(Question.created_at.desc())
-        .first()
-    )
+    latest_q = db.query(Question).filter(Question.session_id == session_id).order_by(Question.created_at.desc()).first()
     q_resp = _build_question_response(latest_q, db) if latest_q else None
 
     return SessionResponse(
@@ -133,7 +125,7 @@ def get_session(session_id: str, db: Session = Depends(get_db)):
         max_questions=session.max_questions,
         status=session.status,
         created_at=session.created_at,
-        current_question=q_resp
+        current_question=q_resp,
     )
 
 
@@ -151,29 +143,15 @@ def submit_answer(session_id: str, payload: AnswerSubmit, db: Session = Depends(
         raise HTTPException(status_code=400, detail="Viva session is already completed.")
 
     # Find the current active question (latest without an answer turn)
-    active_q = (
-        db.query(Question)
-        .filter(Question.session_id == session_id)
-        .order_by(Question.created_at.desc())
-        .first()
-    )
+    active_q = db.query(Question).filter(Question.session_id == session_id).order_by(Question.created_at.desc()).first()
     if not active_q:
         raise HTTPException(status_code=400, detail="No active question found in session.")
 
     # 1. Assess Answer
-    assessment = assess_student_answer(
-        question=active_q,
-        student_answer=payload.answer_text,
-        db=db
-    )
+    assessment = assess_student_answer(question=active_q, student_answer=payload.answer_text, db=db)
 
     # Find parent turn if this is a follow-up
-    last_turn = (
-        db.query(Turn)
-        .filter(Turn.session_id == session_id)
-        .order_by(Turn.created_at.desc())
-        .first()
-    )
+    last_turn = db.query(Turn).filter(Turn.session_id == session_id).order_by(Turn.created_at.desc()).first()
 
     # 2. Persist Turn
     turn = Turn(
@@ -186,7 +164,7 @@ def submit_answer(session_id: str, payload: AnswerSubmit, db: Session = Depends(
         model_outcome=assessment.model_outcome,
         rule_outcome=assessment.rule_outcome,
         score=assessment.score,
-        feedback=assessment.feedback
+        feedback=assessment.feedback,
     )
     db.add(turn)
     db.commit()
@@ -201,12 +179,7 @@ def submit_answer(session_id: str, payload: AnswerSubmit, db: Session = Depends(
         db.commit()
     else:
         # Generate next question
-        next_q = generate_followup_question(
-            session=session,
-            action=next_action,
-            parent_turn=turn,
-            db=db
-        )
+        next_q = generate_followup_question(session=session, action=next_action, parent_turn=turn, db=db)
         next_question_resp = _build_question_response(next_q, db)
 
     return TurnResponse(
@@ -219,7 +192,7 @@ def submit_answer(session_id: str, payload: AnswerSubmit, db: Session = Depends(
         key_point_marks=turn.key_point_marks or [],
         feedback=turn.feedback or {},
         next_question=next_question_resp,
-        session_completed=(session.status == "completed")
+        session_completed=(session.status == "completed"),
     )
 
 

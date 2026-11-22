@@ -11,12 +11,7 @@ from app.retrieval.embed import get_embedding_service
 logger = logging.getLogger("vivaprep.retrieval.hybrid")
 
 
-def retrieve_hybrid(
-    project_id: str,
-    query: str,
-    k: int = 5,
-    db: Session = None
-) -> List[Evidence]:
+def retrieve_hybrid(project_id: str, query: str, k: int = 5, db: Session = None) -> List[Evidence]:
     """
     Syntax-aware hybrid retrieval combining BM25 keyword search and dense embedding
     similarity via Reciprocal Rank Fusion (RRF).
@@ -25,28 +20,20 @@ def retrieve_hybrid(
     if not project:
         return []
 
-    units: List[CodeUnit] = db.query(CodeUnit).filter(
-        CodeUnit.project_id == project_id
-    ).all()
+    units: List[CodeUnit] = db.query(CodeUnit).filter(CodeUnit.project_id == project_id).all()
 
     if not units:
         return []
 
     # 1. BM25 Ranking
-    corpus = [
-        tokenize_code(f"{u.name} {u.qualified_name} {u.docstring or ''} {u.source}")
-        for u in units
-    ]
+    corpus = [tokenize_code(f"{u.name} {u.qualified_name} {u.docstring or ''} {u.source}") for u in units]
     bm25 = BM25Okapi(corpus)
     query_tokens = tokenize_code(query)
     bm25_scores = bm25.get_scores(query_tokens)
 
     # Unit ID -> BM25 rank (1-indexed)
     bm25_sorted_indices = sorted(range(len(units)), key=lambda i: bm25_scores[i], reverse=True)
-    bm25_ranks: Dict[str, int] = {
-        units[idx].id: rank + 1
-        for rank, idx in enumerate(bm25_sorted_indices)
-    }
+    bm25_ranks: Dict[str, int] = {units[idx].id: rank + 1 for rank, idx in enumerate(bm25_sorted_indices)}
 
     # 2. Dense Ranking
     embedder = get_embedding_service()
@@ -62,10 +49,7 @@ def retrieve_hybrid(
 
     # Unit ID -> Dense rank (1-indexed)
     dense_sorted_indices = sorted(range(len(units)), key=lambda i: dense_scores[i], reverse=True)
-    dense_ranks: Dict[str, int] = {
-        units[idx].id: rank + 1
-        for rank, idx in enumerate(dense_sorted_indices)
-    }
+    dense_ranks: Dict[str, int] = {units[idx].id: rank + 1 for rank, idx in enumerate(dense_sorted_indices)}
 
     # 3. Reciprocal Rank Fusion (RRF constant C = 60)
     C = 60.0
@@ -93,7 +77,7 @@ def retrieve_hybrid(
                 source=u.source,
                 score=round(score, 6),
                 strategy="hybrid",
-                commit_sha=project.commit_sha
+                commit_sha=project.commit_sha,
             )
         )
 
@@ -101,12 +85,7 @@ def retrieve_hybrid(
 
 
 def retrieve_hybrid_graph(
-    project_id: str,
-    query: str,
-    k: int = 5,
-    max_hops: int = 2,
-    max_total: int = 10,
-    db: Session = None
+    project_id: str, query: str, k: int = 5, max_hops: int = 2, max_total: int = 10, db: Session = None
 ) -> List[Evidence]:
     """
     Hybrid retrieval with call graph expansion:
@@ -138,19 +117,23 @@ def retrieve_hybrid_graph(
                 break
 
             # Find outgoing calls (callees)
-            outgoing_edges = db.query(Edge).filter(
-                Edge.project_id == project_id,
-                Edge.src_unit_id == unit_id,
-                Edge.kind == "calls",
-                Edge.dst_unit_id.isnot(None)
-            ).all()
+            outgoing_edges = (
+                db.query(Edge)
+                .filter(
+                    Edge.project_id == project_id,
+                    Edge.src_unit_id == unit_id,
+                    Edge.kind == "calls",
+                    Edge.dst_unit_id.isnot(None),
+                )
+                .all()
+            )
 
             # Find incoming calls (callers)
-            incoming_edges = db.query(Edge).filter(
-                Edge.project_id == project_id,
-                Edge.dst_unit_id == unit_id,
-                Edge.kind == "calls"
-            ).all()
+            incoming_edges = (
+                db.query(Edge)
+                .filter(Edge.project_id == project_id, Edge.dst_unit_id == unit_id, Edge.kind == "calls")
+                .all()
+            )
 
             neighbor_ids = [e.dst_unit_id for e in outgoing_edges] + [e.src_unit_id for e in incoming_edges]
 
@@ -162,7 +145,7 @@ def retrieve_hybrid_graph(
                     neighbor_unit = db.query(CodeUnit).filter(CodeUnit.id == nid).first()
                     if neighbor_unit:
                         # Discount score by hop distance
-                        discounted_score = round(results[0].score * (0.75 ** hop), 6)
+                        discounted_score = round(results[0].score * (0.75**hop), 6)
                         results.append(
                             Evidence(
                                 unit_id=neighbor_unit.id,
@@ -175,7 +158,7 @@ def retrieve_hybrid_graph(
                                 source=neighbor_unit.source,
                                 score=discounted_score,
                                 strategy="hybrid_graph",
-                                commit_sha=project.commit_sha
+                                commit_sha=project.commit_sha,
                             )
                         )
                         if len(results) >= max_total:

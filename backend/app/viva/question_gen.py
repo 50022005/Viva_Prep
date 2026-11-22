@@ -25,12 +25,7 @@ def get_question_gen_system_prompt() -> str:
     )
 
 
-def execute_tool_call(
-    tool_name: str,
-    args: Dict[str, Any],
-    project_id: str,
-    db: Session
-) -> Dict[str, Any]:
+def execute_tool_call(tool_name: str, args: Dict[str, Any], project_id: str, db: Session) -> Dict[str, Any]:
     """Execute read-only tools capped per question generation."""
     try:
         if tool_name == "search_code":
@@ -43,7 +38,7 @@ def execute_tool_call(
                         "name": e.name,
                         "file_path": e.file_path,
                         "lines": f"{e.start_line}-{e.end_line}",
-                        "signature": e.source.splitlines()[0] if e.source else ""
+                        "signature": e.source.splitlines()[0] if e.source else "",
                     }
                     for e in evidence_list
                 ]
@@ -63,45 +58,33 @@ def execute_tool_call(
                 "start_line": unit.start_line,
                 "end_line": unit.end_line,
                 "docstring": unit.docstring,
-                "source": unit.source[:1500]  # capped
+                "source": unit.source[:1500],  # capped
             }
 
         elif tool_name == "get_callers":
             unit_id = args.get("id")
-            edges = db.query(Edge).filter(
-                Edge.project_id == project_id,
-                Edge.dst_unit_id == unit_id,
-                Edge.kind == "calls"
-            ).all()
+            edges = (
+                db.query(Edge)
+                .filter(Edge.project_id == project_id, Edge.dst_unit_id == unit_id, Edge.kind == "calls")
+                .all()
+            )
             caller_units = [db.query(CodeUnit).filter(CodeUnit.id == e.src_unit_id).first() for e in edges]
-            return {
-                "callers": [
-                    {"unit_id": u.id, "name": u.name, "file_path": u.file_path}
-                    for u in caller_units if u
-                ]
-            }
+            return {"callers": [{"unit_id": u.id, "name": u.name, "file_path": u.file_path} for u in caller_units if u]}
 
         elif tool_name == "get_callees":
             unit_id = args.get("id")
-            edges = db.query(Edge).filter(
-                Edge.project_id == project_id,
-                Edge.src_unit_id == unit_id,
-                Edge.kind == "calls"
-            ).all()
-            return {
-                "callees": [
-                    {"dst_unit_id": e.dst_unit_id, "dst_name": e.dst_name}
-                    for e in edges
-                ]
-            }
+            edges = (
+                db.query(Edge)
+                .filter(Edge.project_id == project_id, Edge.src_unit_id == unit_id, Edge.kind == "calls")
+                .all()
+            )
+            return {"callees": [{"dst_unit_id": e.dst_unit_id, "dst_name": e.dst_name} for e in edges]}
 
         elif tool_name == "read_report_section":
             section_query = args.get("section", "").lower()
             chunks = db.query(ReportChunk).filter(ReportChunk.project_id == project_id).all()
             matches = [c for c in chunks if section_query in c.section.lower()][:2]
-            return {
-                "sections": [{"section": c.section, "page": c.page, "text": c.text[:600]} for c in matches]
-            }
+            return {"sections": [{"section": c.section, "page": c.page, "text": c.text[:600]} for c in matches]}
 
         return {"error": f"Unknown tool: {tool_name}"}
     except Exception as e:
@@ -109,11 +92,7 @@ def execute_tool_call(
         return {"error": str(e)}
 
 
-def generate_fallback_template_question(
-    unit: CodeUnit,
-    category: str,
-    difficulty: str
-) -> QuestionCandidate:
+def generate_fallback_template_question(unit: CodeUnit, category: str, difficulty: str) -> QuestionCandidate:
     """
     Deterministic fallback question generated when LLM output repeatedly fails validation.
     Guarantees that a valid, evidence-grounded question is always produced.
@@ -126,7 +105,7 @@ def generate_fallback_template_question(
     key_points = [
         {"id": "kp1", "statement": f"Identifies the role and responsibilities of `{unit.name}` in `{unit.file_path}`."},
         {"id": "kp2", "statement": f"Explains the execution flow and branching within `{first_line}`."},
-        {"id": "kp3", "statement": "Addresses input validation, edge cases, and return value handling."}
+        {"id": "kp3", "statement": "Addresses input validation, edge cases, and return value handling."},
     ]
     return QuestionCandidate(
         category=category,
@@ -135,7 +114,7 @@ def generate_fallback_template_question(
         evidence_unit_ids=[unit.id],
         report_chunk_ids=[],
         key_points=key_points,
-        rationale="Deterministic fallback template grounded on verified unit code."
+        rationale="Deterministic fallback template grounded on verified unit code.",
     )
 
 
@@ -148,7 +127,7 @@ def generate_viva_question(
     db: Session,
     llm_client: Optional[LLMClient] = None,
     max_tool_calls: int = 6,
-    max_retries: int = 2
+    max_retries: int = 2,
 ) -> Question:
     """
     Generates an evidence-grounded viva question using an LLM agent with tools,
@@ -167,20 +146,14 @@ def generate_viva_question(
         "Explore relationships using tools if needed, then output your final question in valid JSON matching schema."
     )
 
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": user_prompt}
-    ]
+    messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]
 
     candidate: Optional[QuestionCandidate] = None
 
     for attempt in range(max_retries + 1):
         try:
             raw_response = client.call_raw(
-                messages=messages,
-                purpose="question_gen",
-                prompt_version="v1",
-                json_mode=True
+                messages=messages, purpose="question_gen", prompt_version="v1", json_mode=True
             )
             content = raw_response.get("content", "{}")
             data = json.loads(content)
@@ -192,7 +165,7 @@ def generate_viva_question(
                 evidence_unit_ids=data.get("evidence_unit_ids", [target_unit.id]),
                 report_chunk_ids=data.get("report_chunk_ids", []),
                 key_points=data.get("key_points", []),
-                rationale=data.get("rationale", "")
+                rationale=data.get("rationale", ""),
             )
 
             # Ensure evidence includes target unit
@@ -200,12 +173,7 @@ def generate_viva_question(
                 candidate.evidence_unit_ids.append(target_unit.id)
 
             # Validate candidate
-            val_res = validate_question(
-                candidate=candidate,
-                project_id=project_id,
-                session_id=session_id,
-                db=db
-            )
+            val_res = validate_question(candidate=candidate, project_id=project_id, session_id=session_id, db=db)
 
             if val_res.valid:
                 logger.info(f"Question generation passed validators on attempt {attempt + 1}")
@@ -217,11 +185,13 @@ def generate_viva_question(
                 )
                 if attempt < max_retries:
                     messages.append({"role": "assistant", "content": content})
-                    messages.append({
-                        "role": "user",
-                        "content": f"Your question was rejected by our strict validator: {val_res.error}. "
-                                   f"Please correct the issue and output valid JSON adhering strictly to the schema."
-                    })
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": f"Your question was rejected by our strict validator: {val_res.error}. "
+                            f"Please correct the issue and output valid JSON adhering strictly to the schema.",
+                        }
+                    )
 
         except Exception as e:
             logger.warning(f"Error during question generation attempt {attempt + 1}: {e}")
@@ -245,7 +215,7 @@ def generate_viva_question(
         report_chunk_ids=candidate.report_chunk_ids,
         key_points=candidate.key_points,
         prompt_version="v1",
-        model=client.model
+        model=client.model,
     )
     db.add(db_question)
     db.commit()

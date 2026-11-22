@@ -21,7 +21,7 @@ def run_project_indexing(
     repo_url: str,
     commit_sha: Optional[str] = None,
     report_file_path: Optional[str] = None,
-    db: Optional[Session] = None
+    db: Optional[Session] = None,
 ) -> Project:
     """
     End-to-end ingestion pipeline:
@@ -61,16 +61,13 @@ def run_project_indexing(
         logger.info(f"Parsed {len(all_parsed_units)} syntax units across {len(py_files)} files.")
 
         # Step 3: Assign IDs and build Call Graph
-        units_with_ids: List[Tuple[str, ParsedUnit]] = [
-            (str(uuid.uuid4()), u) for u in all_parsed_units
-        ]
+        units_with_ids: List[Tuple[str, ParsedUnit]] = [(str(uuid.uuid4()), u) for u in all_parsed_units]
         edge_data_list = build_call_graph(units_with_ids)
 
         # Step 4: Compute Embeddings for CodeUnits
         embedder = get_embedding_service()
         embedding_texts = [
-            prepare_unit_embedding_text(u.source, u.docstring or "", u.signature)
-            for _, u in units_with_ids
+            prepare_unit_embedding_text(u.source, u.docstring or "", u.signature) for _, u in units_with_ids
         ]
         unit_vectors = embedder.embed_texts(embedding_texts)
 
@@ -89,7 +86,7 @@ def run_project_indexing(
                     end_line=u.end_line,
                     source=u.source,
                     docstring=u.docstring,
-                    embedding=vec
+                    embedding=vec,
                 )
             )
 
@@ -101,7 +98,7 @@ def run_project_indexing(
                 src_unit_id=ed.src_unit_id,
                 dst_unit_id=ed.dst_unit_id,
                 dst_name=ed.dst_name,
-                kind=ed.kind
+                kind=ed.kind,
             )
             for ed in edge_data_list
         ]
@@ -121,7 +118,7 @@ def run_project_indexing(
                             section=c.section,
                             page=c.page,
                             text=c.text,
-                            embedding=vec
+                            embedding=vec,
                         )
                     )
 

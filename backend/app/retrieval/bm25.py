@@ -10,12 +10,7 @@ from app.retrieval.base import Evidence, tokenize_code
 logger = logging.getLogger("vivaprep.retrieval.bm25")
 
 
-def retrieve_bm25(
-    project_id: str,
-    query: str,
-    k: int = 5,
-    db: Session = None
-) -> List[Evidence]:
+def retrieve_bm25(project_id: str, query: str, k: int = 5, db: Session = None) -> List[Evidence]:
     """
     Syntax-aware BM25 keyword search over project code units.
     """
@@ -24,9 +19,7 @@ def retrieve_bm25(
         return []
 
     # Retrieve all code units (prioritizing functions, methods, classes)
-    units: List[CodeUnit] = db.query(CodeUnit).filter(
-        CodeUnit.project_id == project_id
-    ).all()
+    units: List[CodeUnit] = db.query(CodeUnit).filter(CodeUnit.project_id == project_id).all()
 
     if not units:
         return []
@@ -43,9 +36,7 @@ def retrieve_bm25(
     scores = bm25.get_scores(query_tokens)
 
     scored_units: List[Tuple[float, CodeUnit]] = sorted(
-        zip(scores, units, strict=False),
-        key=lambda x: x[0],
-        reverse=True
+        zip(scores, units, strict=False), key=lambda x: x[0], reverse=True
     )
 
     top_units = scored_units[:k]
@@ -63,7 +54,7 @@ def retrieve_bm25(
                 source=u.source,
                 score=round(float(score), 4),
                 strategy="bm25",
-                commit_sha=project.commit_sha
+                commit_sha=project.commit_sha,
             )
         )
 

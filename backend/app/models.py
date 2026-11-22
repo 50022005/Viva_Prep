@@ -29,17 +29,13 @@ class Project(Base):
     repo_url = Column(String(1024), nullable=False)
     commit_sha = Column(String(64), nullable=False)
     report_filename = Column(String(255), nullable=True)
-    status = Column(
-        String(50), nullable=False, default="pending"
-    )  # pending, ingesting, ready, failed
+    status = Column(String(50), nullable=False, default="pending")  # pending, ingesting, ready, failed
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     # Relationships
     code_units = relationship("CodeUnit", back_populates="project", cascade="all, delete-orphan")
     edges = relationship("Edge", back_populates="project", cascade="all, delete-orphan")
-    report_chunks = relationship(
-        "ReportChunk", back_populates="project", cascade="all, delete-orphan"
-    )
+    report_chunks = relationship("ReportChunk", back_populates="project", cascade="all, delete-orphan")
     sessions = relationship("SessionModel", back_populates="project", cascade="all, delete-orphan")
 
 
@@ -66,9 +62,7 @@ class CodeUnit(Base):
         back_populates="src_unit",
         cascade="all, delete-orphan",
     )
-    incoming_edges = relationship(
-        "Edge", foreign_keys="[Edge.dst_unit_id]", back_populates="dst_unit"
-    )
+    incoming_edges = relationship("Edge", foreign_keys="[Edge.dst_unit_id]", back_populates="dst_unit")
 
     __table_args__ = (
         Index("idx_code_unit_project", "project_id"),

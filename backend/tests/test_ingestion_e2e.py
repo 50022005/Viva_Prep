@@ -12,7 +12,7 @@ def test_end_to_end_ingestion(db_session, client):
         name="sample-fixture-repo",
         repo_url=str(FIXTURES_DIR / "sample_repo"),
         commit_sha="fixture-sha-123456",
-        status="pending"
+        status="pending",
     )
     db_session.add(proj)
     db_session.commit()
@@ -26,7 +26,7 @@ def test_end_to_end_ingestion(db_session, client):
         repo_url=proj.repo_url,
         commit_sha=proj.commit_sha,
         report_file_path=report_pdf,
-        db=db_session
+        db=db_session,
     )
 
     assert updated_proj.status == "ready"

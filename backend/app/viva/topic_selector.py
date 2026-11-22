@@ -29,19 +29,14 @@ def score_unit_importance(unit: CodeUnit) -> float:
     callers = len(unit.incoming_edges) if hasattr(unit, "incoming_edges") else 0
     callees = len(unit.outgoing_edges) if hasattr(unit, "outgoing_edges") else 0
 
-    has_branching = any(
-        kw in unit.source for kw in ("if ", "for ", "while ", "try:", "except:", "match ")
-    )
+    has_branching = any(kw in unit.source for kw in ("if ", "for ", "while ", "try:", "except:", "match "))
 
     score = (lines / 40.0) + (callers * 2.5) + (callees * 1.5) + (3.0 if has_branching else 0.0)
     return float(score)
 
 
 def select_next_topic(
-    project_id: str,
-    session_id: Optional[str],
-    db: Session,
-    focus_categories: Optional[List[str]] = None
+    project_id: str, session_id: Optional[str], db: Session, focus_categories: Optional[List[str]] = None
 ) -> Tuple[CodeUnit, str]:
     """
     Selects the next target code unit and category deterministically,
@@ -58,10 +53,11 @@ def select_next_topic(
             used_categories.append(q.category)
 
     # Eligible units: functions and methods (classes as fallback)
-    candidates: List[CodeUnit] = db.query(CodeUnit).filter(
-        CodeUnit.project_id == project_id,
-        CodeUnit.kind.in_(["function", "method", "class"])
-    ).all()
+    candidates: List[CodeUnit] = (
+        db.query(CodeUnit)
+        .filter(CodeUnit.project_id == project_id, CodeUnit.kind.in_(["function", "method", "class"]))
+        .all()
+    )
 
     if not candidates:
         # Fallback to any unit in the project
