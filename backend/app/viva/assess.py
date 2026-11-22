@@ -5,16 +5,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy.orm import Session
-
 from app.llm.client import LLMClient
 from app.models import CodeUnit, Project, Question
 from app.schemas import RuleOutcomeEnum
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("vivaprep.viva.assess")
 
-ASSESS_PROMPT_PATH = Path(__file__).parent.parent / "llm" / "prompts" / "assess.v1.md"
-HOLISTIC_PROMPT_PATH = Path(__file__).parent.parent / "llm" / "prompts" / "holistic.v1.md"
+ASSESS_PROMPT_PATH = Path(__file__).parent.parent / "llm" / "prompts" / "assess.v2.md"
+HOLISTIC_PROMPT_PATH = Path(__file__).parent.parent / "llm" / "prompts" / "holistic.v2.md"
 
 
 @dataclass
@@ -108,6 +107,7 @@ def assess_student_answer(
     db: Session,
     llm_client: Optional[LLMClient] = None,
     mode: str = "key_points",
+    production: bool = True,
 ) -> AssessmentResult:
     """
     Evaluates a student's answer against the question's evidence units and key points.
@@ -116,7 +116,7 @@ def assess_student_answer(
     client = llm_client or LLMClient()
 
     if mode == "holistic":
-        return assess_holistic(question, student_answer, client)
+        return assess_holistic(question, student_answer, client, production=production)
 
     # 1. Fetch evidence snippets and commit SHA
     evidence_units: List[CodeUnit] = (
@@ -155,7 +155,13 @@ def assess_student_answer(
 
     messages = [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}]
 
-    raw_response = client.call_raw(messages=messages, purpose="assess_answer", prompt_version="v1", json_mode=True)
+    raw_response = client.call_raw(
+        messages=messages,
+        purpose="assess_answer",
+        prompt_version="v2",
+        json_mode=True,
+        production=production,
+    )
     content = raw_response.get("content", "{}")
 
     try:
@@ -213,7 +219,9 @@ def assess_student_answer(
     )
 
 
-def assess_holistic(question: Question, student_answer: str, llm_client: LLMClient) -> AssessmentResult:
+def assess_holistic(
+    question: Question, student_answer: str, llm_client: LLMClient, production: bool = True
+) -> AssessmentResult:
     """Holistic comparative baseline scorer used for evaluation."""
     system_prompt = (
         HOLISTIC_PROMPT_PATH.read_text(encoding="utf-8")
@@ -224,7 +232,13 @@ def assess_holistic(question: Question, student_answer: str, llm_client: LLMClie
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": f"Question: {question.text}\nAnswer: {student_answer}"},
     ]
-    raw = llm_client.call_raw(messages=messages, purpose="assess_holistic", prompt_version="v1", json_mode=True)
+    raw = llm_client.call_raw(
+        messages=messages,
+        purpose="assess_holistic",
+        prompt_version="v2",
+        json_mode=True,
+        production=production,
+    )
     try:
         data = json.loads(raw.get("content", "{}"))
         raw_score = float(data.get("score", 5.0))

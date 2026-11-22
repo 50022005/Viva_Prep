@@ -5,18 +5,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy.orm import Session
-
 from app.llm.client import LLMClient
 from app.models import CodeUnit, Edge, Question, SessionModel, Turn
 from app.schemas import DifficultyEnum, RuleOutcomeEnum
 from app.viva.question_gen import generate_fallback_template_question, generate_viva_question
 from app.viva.topic_selector import select_next_topic
 from app.viva.validators import QuestionCandidate, validate_question
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger("vivaprep.viva.policy")
 
-FOLLOWUP_PROMPT_PATH = Path(__file__).parent.parent / "llm" / "prompts" / "followup_gen.v1.md"
+FOLLOWUP_PROMPT_PATH = Path(__file__).parent.parent / "llm" / "prompts" / "followup_gen.v2.md"
 
 DIFFICULTY_LEVELS = [
     DifficultyEnum.introductory.value,
@@ -173,7 +172,12 @@ def decide_next_step(session: SessionModel, last_turn: Turn, db: Session) -> Nex
 
 
 def generate_followup_question(
-    session: SessionModel, action: NextAction, parent_turn: Turn, db: Session, llm_client: Optional[LLMClient] = None
+    session: SessionModel,
+    action: NextAction,
+    parent_turn: Turn,
+    db: Session,
+    llm_client: Optional[LLMClient] = None,
+    production: bool = True,
 ) -> Question:
     """Generate follow-up question using action specification."""
     if action.action_type == "new_topic":
@@ -186,6 +190,7 @@ def generate_followup_question(
             difficulty=action.target_difficulty,
             db=db,
             llm_client=llm_client,
+            production=production,
         )
 
     client = llm_client or LLMClient()
@@ -214,7 +219,13 @@ def generate_followup_question(
         {"role": "user", "content": prompt},
     ]
 
-    raw_response = client.call_raw(messages=messages, purpose="followup_gen", prompt_version="v1", json_mode=True)
+    raw_response = client.call_raw(
+        messages=messages,
+        purpose="followup_gen",
+        prompt_version="v2",
+        json_mode=True,
+        production=production,
+    )
     try:
         data = json.loads(raw_response.get("content", "{}"))
         cand = QuestionCandidate(

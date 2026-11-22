@@ -1,0 +1,13 @@
+{
+  "status": "AWAITING_HUMAN_LABELS",
+  "candidate_count": 1,
+  "missing_labels": [
+    "answer-e426f285-bc70-491a-b6ae-6e0bec4ad66f-correct_complete:rater1_outcome",
+    "answer-e426f285-bc70-491a-b6ae-6e0bec4ad66f-correct_complete:rater1_score",
+    "answer-e426f285-bc70-491a-b6ae-6e0bec4ad66f-correct_complete:rater1_keypoint_marks_json",
+    "answer-e426f285-bc70-491a-b6ae-6e0bec4ad66f-correct_complete:rater2_outcome",
+    "answer-e426f285-bc70-491a-b6ae-6e0bec4ad66f-correct_complete:rater2_score",
+    "answer-e426f285-bc70-491a-b6ae-6e0bec4ad66f-correct_complete:rater2_keypoint_marks_json"
+  ],
+  "metrics": {}
+}

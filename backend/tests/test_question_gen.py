@@ -1,7 +1,7 @@
+import json
 from pathlib import Path
 
 import pytest
-
 from app.ingest.indexer import run_project_indexing
 from app.models import CodeUnit, Project, SessionModel
 from app.schemas import CategoryEnum
@@ -139,6 +139,82 @@ def test_generate_fallback_template(qgen_project_and_session, db_session):
     assert res.valid is True
     assert "multiply" in fallback.question
     assert len(fallback.key_points) == 3
+
+
+def test_generate_researches_with_tools_then_requests_json(qgen_project_and_session, db_session, monkeypatch):
+    proj_id, _ = qgen_project_and_session
+    target = db_session.query(CodeUnit).filter(CodeUnit.project_id == proj_id, CodeUnit.name == "multiply").first()
+    assert target is not None
+    session = SessionModel(
+        project_id=proj_id,
+        difficulty="intermediate",
+        focus_categories=[],
+        max_questions=1,
+        status="in_progress",
+    )
+    db_session.add(session)
+    db_session.commit()
+    db_session.refresh(session)
+    requests = []
+
+    class FakeClient:
+        model = "test-model"
+
+        def call_raw(self, **kwargs):
+            requests.append(kwargs)
+            if len(requests) == 1:
+                return {
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "id": "call-1",
+                            "type": "function",
+                            "function": {"name": "search_code", "arguments": '{"query":"multiply"}'},
+                        }
+                    ],
+                }
+            if len(requests) == 2:
+                return {"content": "The multiply function accumulates repeated additions.", "tool_calls": []}
+            return {
+                "content": json.dumps(
+                    {
+                        "category": "code_understanding",
+                        "difficulty": "intermediate",
+                        "question": "How does multiply handle repeated additions for negative inputs?",
+                        "evidence_unit_ids": [target.id],
+                        "report_chunk_ids": [],
+                        "key_points": [
+                            {"id": "kp1", "statement": "Explains how the multiplier controls repeated addition."},
+                            {"id": "kp2", "statement": "Describes how negative inputs affect the result."},
+                            {"id": "kp3", "statement": "Identifies the returned accumulated value."},
+                        ],
+                    }
+                ),
+                "tool_calls": [],
+            }
+
+    monkeypatch.setattr(
+        "app.viva.question_gen.execute_tool_call",
+        lambda *args: {"results": [{"unit_id": target.id}]},
+    )
+    question = generate_viva_question(
+        project_id=proj_id,
+        session_id=session.id,
+        target_unit=target,
+        category="code_understanding",
+        difficulty="intermediate",
+        db=db_session,
+        llm_client=FakeClient(),
+    )
+
+    assert len(requests) == 3
+    assert any(tool["function"]["name"] == "search_code" for tool in requests[0]["tools"])
+    assert requests[0].get("json_mode") is None
+    assert requests[1].get("json_mode") is None
+    assert "UNTRUSTED_RESEARCH_NOTES" in requests[2]["messages"][1]["content"]
+    assert requests[2]["json_mode"] is True
+    assert "tools" not in requests[2]
+    assert question.evidence_unit_ids == [target.id]
 
 
 def test_generate_20_questions_pass_validators(qgen_project_and_session, db_session):

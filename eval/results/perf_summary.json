@@ -1,4 +1,70 @@
 {
-  "status": "NOT COMPUTED",
-  "reason": "No performance run has been executed."
+  "status": "COMPUTED",
+  "project": "sample_repo",
+  "model": "openai/gpt-oss-120b",
+  "session_count": 1,
+  "component_latency_ms": {
+    "assessment": {
+      "sample_count": 1,
+      "median": 15569.946400122717,
+      "p95": 15569.946400122717
+    },
+    "policy": {
+      "sample_count": 1,
+      "median": 3.2137001398950815,
+      "p95": 3.2137001398950815
+    },
+    "question_generation": {
+      "sample_count": 1,
+      "median": 28931.2723998446,
+      "p95": 28931.2723998446
+    },
+    "report": {
+      "sample_count": 1,
+      "median": 11.703900061547756,
+      "p95": 11.703900061547756
+    },
+    "retrieval_bm25": {
+      "sample_count": 1,
+      "median": 4.9320999532938,
+      "p95": 4.9320999532938
+    },
+    "retrieval_hybrid": {
+      "sample_count": 1,
+      "median": 15.41920006275177,
+      "p95": 15.41920006275177
+    },
+    "retrieval_hybrid_graph": {
+      "sample_count": 1,
+      "median": 43.604200007393956,
+      "p95": 43.604200007393956
+    },
+    "retrieval_naive": {
+      "sample_count": 1,
+      "median": 4098.63690007478,
+      "p95": 4098.63690007478
+    }
+  },
+  "llm_latency_ms_by_purpose": {
+    "assess_answer": {
+      "sample_count": 1,
+      "median": 15558.681011199951,
+      "p95": 15558.681011199951,
+      "errors": 0
+    },
+    "question_gen": {
+      "sample_count": 7,
+      "median": 878.629207611084,
+      "p95": 9183.56261253357,
+      "errors": 0
+    }
+  },
+  "total_llm_calls": 8,
+  "average_llm_calls_per_session": 8,
+  "total_equivalent_cost_usd": 0.002527,
+  "average_equivalent_cost_per_session_usd": 0.002527,
+  "llm_failure_rate": 0.0,
+  "question_fallback_count": 0,
+  "question_fallback_rate": 0.0,
+  "pricing_source": "Groq model prices configured in backend/app/config.py"
 }

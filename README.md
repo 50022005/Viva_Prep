@@ -34,14 +34,15 @@ cd frontend && npm ci && npm run build
 ## Evaluation
 
 ```bash
-python eval/scripts/ingest_all.py
-python eval/scripts/run_retrieval_eval.py
-python eval/scripts/run_scoring_eval.py
-python eval/scripts/run_injection_eval.py
-python eval/scripts/run_perf.py
+python eval/scripts/ingest_all.py --fixture
+python eval/scripts/run_retrieval_eval.py --split dev
+python eval/scripts/run_question_eval.py --limit 1 --project fixture
+python eval/scripts/run_injection_eval.py --limit 1
+python eval/scripts/run_perf.py --runs 1 --project fixture
 python eval/scripts/make_results_md.py
 ```
 
+See [`eval/README.md`](./eval/README.md) for full-run commands, rating workflows, and quota cautions.
 Evaluation scripts fail loudly or write `NOT COMPUTED` when required repositories or human labels are
 missing. They never invent metrics. Human tasks are listed in `HUMAN_TODO.md`.
 
@@ -52,5 +53,7 @@ Never commit `.env` or API keys.
 
 ## Current Status
 
-Phases 1-6 are implemented for local end-to-end use. Evaluation datasets and scripts are present; human
-labels and real benchmark runs remain pending. Detailed progress is recorded in `PROGRESS.md`.
+Phases 1-6 are implemented for local end-to-end use. The evaluation harness has fixture smoke results,
+but full cross-repository runs and human labels remain pending; deployment and walkthrough tasks are
+also outstanding. See [`docs/RESULTS.md`](./docs/RESULTS.md), [`PROGRESS.md`](./PROGRESS.md), and
+[`HUMAN_TODO.md`](./HUMAN_TODO.md) for measured status and remaining work.

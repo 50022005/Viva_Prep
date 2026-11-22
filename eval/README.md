@@ -1,24 +1,72 @@
 # VivaPrep Evaluation Harness
 
-All evaluation data is JSONL or CSV. Scripts read from `eval/datasets/` and write machine-readable
-JSON summaries to `eval/results/`. No script may substitute fabricated metrics.
+Evaluation runs use an isolated SQLite database at `eval/results/evaluation.db`; they do not
+modify the application's configured database. Generated files and summaries are written under
+`eval/results/`. Summary metrics are produced by scripts, never manually estimated.
 
-## Commands
+## Setup and Smoke Runs
 
-```bash
-python eval/scripts/run_retrieval_eval.py
-python eval/scripts/run_scoring_eval.py
-python eval/scripts/run_injection_eval.py
-python eval/scripts/run_perf.py
+The ignored root `.env` must contain a valid `GROQ_API_KEY`. The configured models are
+`openai/gpt-oss-120b` for primary runs and `qwen/qwen3.8-27b` for comparisons. Check Groq quota
+before large runs; rate limits can stop a run.
+
+```powershell
+python eval/scripts/ingest_all.py --fixture
+python eval/scripts/run_retrieval_eval.py --split dev
+python eval/scripts/run_question_eval.py --limit 1 --project fixture
+python eval/scripts/generate_answer_candidates.py --limit 1
+python eval/scripts/run_followup_eval.py --limit 1
+python eval/scripts/run_injection_eval.py --limit 1
+python eval/scripts/run_perf.py --runs 1 --project fixture
+```
+
+The four-query fixture retrieval split is a development smoke test, not a held-out test result.
+Question, answer, and follow-up output files are rating candidates, not human-quality findings.
+
+## Full Runs
+
+Add reviewed public repositories and full commit SHAs to `eval/repos.txt`, then ingest them:
+
+```powershell
+python eval/scripts/ingest_all.py
+python eval/scripts/run_retrieval_eval.py --split test
+python eval/scripts/run_question_eval.py --limit 50 --project <indexed-project>
+python eval/scripts/generate_answer_candidates.py --limit 50
+python eval/scripts/run_followup_eval.py --limit 50
+python eval/scripts/run_injection_eval.py --limit 20
+python eval/scripts/run_perf.py --runs 5 --project <indexed-project>
+python eval/scripts/compare_models.py --limit 10 --project <indexed-project>
+```
+
+Large live runs make multiple model requests. Run them only after checking account quotas; a 429
+response is recorded as a failed evaluation, not a successful result.
+
+## Human Labels and Scoring
+
+- Review `eval/datasets/retrieval_test.jsonl`, verify each query against the indexed repository, and
+  populate `evidence_unit_ids` with the relevant unit IDs before running the test retrieval split.
+- Two raters independently fill correctness, grounding, and difficulty columns in
+  `eval/datasets/question_rating_sheet.csv`.
+- Two raters independently fill outcome, 1–5 score, and per-key-point marks in
+  `eval/datasets/answer_rating_sheet.csv`. Marks must identify every rubric key point with one of
+  `covered`, `partial`, `missing`, or `contradicted`.
+- Two raters independently fill relevance and progression columns in
+  `eval/datasets/followup_rating_sheet.csv`.
+
+Then compute the labeled results:
+
+```powershell
+python eval/scripts/run_question_eval.py --score-only
+python eval/scripts/run_scoring_eval.py --limit 50
+python eval/scripts/run_followup_eval.py --score-only
+python eval/scripts/agreement.py --sheet eval/datasets/question_rating_sheet.csv --left rater1_correctness --right rater2_correctness --ordinal --labels 1,2,3,4,5
+python eval/scripts/error_analysis.py
 python eval/scripts/make_results_md.py
 ```
 
-## Missing Human Labels
+Incomplete labels produce `AWAITING_HUMAN_LABELS`/`NOT COMPUTED`; the scripts do not fill missing
+ratings. `eval/results/failures.csv` intentionally leaves root causes and fixes blank for human
+review.
 
-- `retrieval_test.jsonl` must contain human-verified `evidence_unit_ids`.
-- `answer_rating_sheet.csv` must contain rater 1 and rater 2 outcome columns.
-- `question_rating_sheet.csv` must contain both raters' scores.
-- `followup_rating_sheet.csv` must contain both raters' scores.
-
-The scoring script exits non-zero when required labels are missing. Summary pages use
-`NOT COMPUTED` or `AWAITING HUMAN LABELS` until files are created by real runs.
+The backend results endpoint and frontend results page read the generated summary files. Docker
+Compose mounts `eval/results/` into the backend so the same summaries are visible in containers.

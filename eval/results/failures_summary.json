@@ -1,0 +1,9 @@
+{
+  "status": "COMPUTED",
+  "failure_count": 68,
+  "human_labeled_count": 0,
+  "cause_counts": {
+    "UNLABELED": 68
+  },
+  "failures_file": "eval\\results\\failures.csv"
+}

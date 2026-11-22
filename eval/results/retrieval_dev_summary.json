@@ -1,0 +1,275 @@
+{
+  "status": "COMPUTED",
+  "split": "dev",
+  "dataset": "eval\\datasets\\dev\\retrieval_dev.jsonl",
+  "label_source": [
+    "curated_fixture_smoke"
+  ],
+  "example_count": 4,
+  "target_test_examples": null,
+  "metrics": {
+    "naive": {
+      "recall@5": 0.5,
+      "mrr": 0.5,
+      "ndcg@5": 0.5,
+      "mean_latency_ms": 15054.525049999997
+    },
+    "bm25": {
+      "recall@5": 1.0,
+      "mrr": 0.8333333333333334,
+      "ndcg@5": 0.875,
+      "mean_latency_ms": 12.929049999982567
+    },
+    "hybrid": {
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "ndcg@5": 1.0,
+      "mean_latency_ms": 48.24360000000638
+    },
+    "hybrid_graph": {
+      "recall@5": 1.0,
+      "mrr": 1.0,
+      "ndcg@5": 1.0,
+      "mean_latency_ms": 68.68554999999787
+    }
+  },
+  "per_query": [
+    {
+      "id": "fixture-dev-001",
+      "gold_evidence_unit_ids": [
+        "52e84270-c1ee-4dc9-abf5-8e25e4557c73"
+      ],
+      "strategies": {
+        "naive": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 58973.024,
+          "ranked_unit_ids": [
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "14a3a7f2-d2dc-482a-a118-589419759515"
+          ]
+        },
+        "bm25": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 23.557,
+          "ranked_unit_ids": [
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "a1c0ec85-b141-4b4b-b2c6-d53ef3bd3299",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "d355415b-9ead-48a5-8009-2365f312fad3",
+            "7b672722-275a-489b-bcc0-1a5b9e253ca1"
+          ]
+        },
+        "hybrid": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 27.661,
+          "ranked_unit_ids": [
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "a1c0ec85-b141-4b4b-b2c6-d53ef3bd3299",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "7b672722-275a-489b-bcc0-1a5b9e253ca1",
+            "d355415b-9ead-48a5-8009-2365f312fad3"
+          ]
+        },
+        "hybrid_graph": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 52.902,
+          "ranked_unit_ids": [
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "a1c0ec85-b141-4b4b-b2c6-d53ef3bd3299",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "7b672722-275a-489b-bcc0-1a5b9e253ca1",
+            "d355415b-9ead-48a5-8009-2365f312fad3",
+            "c236c5d0-b525-4473-ba11-3a4d512c4322",
+            "14a3a7f2-d2dc-482a-a118-589419759515"
+          ]
+        }
+      }
+    },
+    {
+      "id": "fixture-dev-002",
+      "gold_evidence_unit_ids": [
+        "a1c0ec85-b141-4b4b-b2c6-d53ef3bd3299"
+      ],
+      "strategies": {
+        "naive": {
+          "recall@5": 0.0,
+          "mrr": 0.0,
+          "ndcg@5": 0.0,
+          "latency_ms": 407.681,
+          "ranked_unit_ids": [
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "14a3a7f2-d2dc-482a-a118-589419759515"
+          ]
+        },
+        "bm25": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 9.016,
+          "ranked_unit_ids": [
+            "a1c0ec85-b141-4b4b-b2c6-d53ef3bd3299",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "c236c5d0-b525-4473-ba11-3a4d512c4322",
+            "85e4ac40-5b2a-4f84-b0d2-aa7f820cffb3"
+          ]
+        },
+        "hybrid": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 31.754,
+          "ranked_unit_ids": [
+            "a1c0ec85-b141-4b4b-b2c6-d53ef3bd3299",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "7b672722-275a-489b-bcc0-1a5b9e253ca1",
+            "c236c5d0-b525-4473-ba11-3a4d512c4322"
+          ]
+        },
+        "hybrid_graph": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 57.443,
+          "ranked_unit_ids": [
+            "a1c0ec85-b141-4b4b-b2c6-d53ef3bd3299",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "7b672722-275a-489b-bcc0-1a5b9e253ca1",
+            "c236c5d0-b525-4473-ba11-3a4d512c4322",
+            "d355415b-9ead-48a5-8009-2365f312fad3",
+            "14a3a7f2-d2dc-482a-a118-589419759515"
+          ]
+        }
+      }
+    },
+    {
+      "id": "fixture-dev-003",
+      "gold_evidence_unit_ids": [
+        "7b672722-275a-489b-bcc0-1a5b9e253ca1"
+      ],
+      "strategies": {
+        "naive": {
+          "recall@5": 0.0,
+          "mrr": 0.0,
+          "ndcg@5": 0.0,
+          "latency_ms": 354.019,
+          "ranked_unit_ids": [
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "14a3a7f2-d2dc-482a-a118-589419759515"
+          ]
+        },
+        "bm25": {
+          "recall@5": 1.0,
+          "mrr": 0.3333333333333333,
+          "ndcg@5": 0.5,
+          "latency_ms": 11.081,
+          "ranked_unit_ids": [
+            "14a3a7f2-d2dc-482a-a118-589419759515",
+            "d355415b-9ead-48a5-8009-2365f312fad3",
+            "7b672722-275a-489b-bcc0-1a5b9e253ca1",
+            "c236c5d0-b525-4473-ba11-3a4d512c4322",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe"
+          ]
+        },
+        "hybrid": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 84.286,
+          "ranked_unit_ids": [
+            "7b672722-275a-489b-bcc0-1a5b9e253ca1",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "c236c5d0-b525-4473-ba11-3a4d512c4322",
+            "14a3a7f2-d2dc-482a-a118-589419759515",
+            "d355415b-9ead-48a5-8009-2365f312fad3"
+          ]
+        },
+        "hybrid_graph": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 104.572,
+          "ranked_unit_ids": [
+            "7b672722-275a-489b-bcc0-1a5b9e253ca1",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "c236c5d0-b525-4473-ba11-3a4d512c4322",
+            "14a3a7f2-d2dc-482a-a118-589419759515",
+            "d355415b-9ead-48a5-8009-2365f312fad3",
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "a1c0ec85-b141-4b4b-b2c6-d53ef3bd3299"
+          ]
+        }
+      }
+    },
+    {
+      "id": "fixture-dev-004",
+      "gold_evidence_unit_ids": [
+        "14a3a7f2-d2dc-482a-a118-589419759515"
+      ],
+      "strategies": {
+        "naive": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 483.377,
+          "ranked_unit_ids": [
+            "14a3a7f2-d2dc-482a-a118-589419759515",
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73"
+          ]
+        },
+        "bm25": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 8.062,
+          "ranked_unit_ids": [
+            "14a3a7f2-d2dc-482a-a118-589419759515",
+            "d355415b-9ead-48a5-8009-2365f312fad3",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "a1c0ec85-b141-4b4b-b2c6-d53ef3bd3299"
+          ]
+        },
+        "hybrid": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 49.273,
+          "ranked_unit_ids": [
+            "14a3a7f2-d2dc-482a-a118-589419759515",
+            "d355415b-9ead-48a5-8009-2365f312fad3",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "85e4ac40-5b2a-4f84-b0d2-aa7f820cffb3",
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73"
+          ]
+        },
+        "hybrid_graph": {
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "ndcg@5": 1.0,
+          "latency_ms": 59.825,
+          "ranked_unit_ids": [
+            "14a3a7f2-d2dc-482a-a118-589419759515",
+            "d355415b-9ead-48a5-8009-2365f312fad3",
+            "1d2bb178-91a1-4048-9391-5ab4482028fe",
+            "85e4ac40-5b2a-4f84-b0d2-aa7f820cffb3",
+            "52e84270-c1ee-4dc9-abf5-8e25e4557c73",
+            "a1c0ec85-b141-4b4b-b2c6-d53ef3bd3299",
+            "c236c5d0-b525-4473-ba11-3a4d512c4322",
+            "7b672722-275a-489b-bcc0-1a5b9e253ca1"
+          ]
+        }
+      }
+    }
+  ]
+}

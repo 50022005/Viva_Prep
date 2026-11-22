@@ -1,4 +1,8 @@
 {
-  "status": "NOT COMPUTED",
-  "reason": "No large/small model evaluation run has been executed."
+  "status": "FAILED",
+  "error": "LLM call failed.",
+  "models": [
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b"
+  ]
 }

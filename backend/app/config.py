@@ -20,8 +20,8 @@ class Settings(BaseSettings):
     LLM_PROVIDER: str = "groq"
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
     GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
-    LLM_MODEL: str = "llama-3.3-70b-versatile"
-    LLM_MODEL_SMALL: str = "llama-3.1-8b-instant"
+    LLM_MODEL: str = "openai/gpt-oss-120b"
+    LLM_MODEL_SMALL: str = "qwen/qwen3.8-27b"
 
     # Rate Limiting & Concurrency
     GROQ_RPM_LIMIT: int = 30
@@ -40,16 +40,16 @@ class Settings(BaseSettings):
     MAX_REPO_FILES: int = 300
     MAX_FILE_SIZE_BYTES: int = 200 * 1024  # 200 KB
 
-    # Published Equivalent Pricing Table (Date: 2026-11-21)
+    # Groq model prices from https://console.groq.com/docs/models (checked 2026-11-22).
     # Stored in USD per 1,000,000 tokens
     PRICE_TABLE: Dict[str, Dict[str, float]] = {
-        "llama-3.3-70b-versatile": {
-            "input_per_m": 0.59,
-            "output_per_m": 0.79,
+        "openai/gpt-oss-120b": {
+            "input_per_m": 0.15,
+            "output_per_m": 0.60,
         },
-        "llama-3.1-8b-instant": {
-            "input_per_m": 0.05,
-            "output_per_m": 0.08,
+        "qwen/qwen3.8-27b": {
+            "input_per_m": 0.80,
+            "output_per_m": 4.00,
         },
         "default": {
             "input_per_m": 0.10,

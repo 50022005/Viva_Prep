@@ -7,10 +7,9 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Type, TypeVar
 
-from pydantic import BaseModel, ValidationError
-
 from app.config import settings
 from app.llm.logging import log_llm_call
+from pydantic import BaseModel, ValidationError
 
 logger = logging.getLogger("vivaprep.llm")
 
@@ -58,7 +57,7 @@ class ResponseCache:
         self,
         model: str,
         prompt_version: str,
-        messages: List[Dict[str, str]],
+        messages: List[Dict[str, Any]],
         params: Dict[str, Any],
     ) -> str:
         payload = json.dumps(
@@ -76,7 +75,7 @@ class ResponseCache:
         self,
         model: str,
         prompt_version: str,
-        messages: List[Dict[str, str]],
+        messages: List[Dict[str, Any]],
         params: Dict[str, Any],
     ) -> Optional[Dict[str, Any]]:
         key = self._get_key(model, prompt_version, messages, params)
@@ -93,7 +92,7 @@ class ResponseCache:
         self,
         model: str,
         prompt_version: str,
-        messages: List[Dict[str, str]],
+        messages: List[Dict[str, Any]],
         params: Dict[str, Any],
         response: Dict[str, Any],
     ):
@@ -132,6 +131,7 @@ class LLMClient:
         self.model = model or settings.LLM_MODEL
         self.api_key = api_key or settings.GROQ_API_KEY
         self.use_cache = use_cache and settings.RESPONSE_CACHE_ENABLED
+        self.client: Any = None
         self._init_sdk_client()
 
     def _init_sdk_client(self):
@@ -139,7 +139,7 @@ class LLMClient:
             try:
                 from groq import Groq
 
-                self.client = Groq(api_key=self.api_key, base_url=settings.GROQ_BASE_URL)
+                self.client = Groq(api_key=self.api_key)
             except Exception:
                 try:
                     from openai import OpenAI
@@ -152,7 +152,7 @@ class LLMClient:
 
     def call_raw(
         self,
-        messages: List[Dict[str, str]],
+        messages: List[Dict[str, Any]],
         purpose: str,
         prompt_version: str = "v1",
         model: Optional[str] = None,
@@ -165,7 +165,7 @@ class LLMClient:
         Execute raw LLM chat completion with rate limiting, logging, and backoff.
         """
         active_model = model or self.model
-        params = {"temperature": temperature, "json_mode": json_mode}
+        params = {"temperature": temperature, "json_mode": json_mode, "tools": tools}
 
         # Check response cache if permitted (NEVER in production viva sessions)
         if not production and self.use_cache:
@@ -186,13 +186,16 @@ class LLMClient:
             start_time = time.time()
             try:
                 extra_args = {}
-                if json_mode:
+                if json_mode and not tools:
                     extra_args["response_format"] = {"type": "json_object"}
                 if tools:
                     extra_args["tools"] = tools
 
                 response = self.client.chat.completions.create(
-                    model=active_model, messages=messages, temperature=temperature, **extra_args
+                    model=active_model,
+                    messages=messages,
+                    temperature=temperature,
+                    **extra_args,
                 )
                 latency_ms = (time.time() - start_time) * 1000.0
 
@@ -219,6 +222,7 @@ class LLMClient:
                     "tool_calls": [
                         {
                             "id": tc.id,
+                            "type": getattr(tc, "type", "function"),
                             "function": {
                                 "name": tc.function.name,
                                 "arguments": tc.function.arguments,
@@ -253,6 +257,8 @@ class LLMClient:
 
                 # Check for 429 rate limit or retry-after
                 if "429" in err_str or "rate limit" in err_str.lower():
+                    if attempt == max_retries - 1:
+                        raise RuntimeError(f"LLM call failed after {max_retries} attempts: {e}") from e
                     sleep_time = backoff + random.uniform(0.5, 1.5)
                     logger.warning(f"Groq 429 Rate Limit encountered. Retrying in {sleep_time:.1f}s...")
                     time.sleep(sleep_time)
@@ -269,7 +275,7 @@ class LLMClient:
 
     def call_structured(
         self,
-        messages: List[Dict[str, str]],
+        messages: List[Dict[str, Any]],
         schema: Type[T],
         purpose: str,
         prompt_version: str = "v1",

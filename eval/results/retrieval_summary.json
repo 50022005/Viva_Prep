@@ -1,0 +1,10 @@
+{
+  "status": "AWAITING_HUMAN_LABELS",
+  "split": "test",
+  "dataset": "eval\\datasets\\retrieval_test.jsonl",
+  "example_count": 1,
+  "unlabeled_example_ids": [
+    "dev-001"
+  ],
+  "metrics": {}
+}

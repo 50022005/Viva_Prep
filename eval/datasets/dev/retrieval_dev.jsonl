@@ -1,0 +1,4 @@
+{"id":"fixture-dev-001","repo":"fixture","query":"How does add combine two integer values?","gold_unit_names":["add"],"split":"dev","label_source":"curated_fixture_smoke"}
+{"id":"fixture-dev-002","repo":"fixture","query":"How does multiply implement negative multipliers using repeated addition?","gold_unit_names":["multiply"],"split":"dev","label_source":"curated_fixture_smoke"}
+{"id":"fixture-dev-003","repo":"fixture","query":"How does the calculator combine multiplication with its precision offset?","gold_unit_names":["math_ops.Calculator.compute"],"split":"dev","label_source":"curated_fixture_smoke"}
+{"id":"fixture-dev-004","repo":"fixture","query":"What does run_pipeline do when mode is not fast?","gold_unit_names":["run_pipeline"],"split":"dev","label_source":"curated_fixture_smoke"}

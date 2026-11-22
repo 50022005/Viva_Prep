@@ -1,0 +1,9 @@
+{
+  "status": "AWAITING_HUMAN_LABELS",
+  "rating_count": 2,
+  "missing_ids": [
+    "pipeline-6fbba5cb-ca9f-44a7-bb56-7b68470cd25b",
+    "baseline-c220a189-04c6-4e57-a5f0-402ecba7b574"
+  ],
+  "metrics": {}
+}

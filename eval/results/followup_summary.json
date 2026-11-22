@@ -1,0 +1,13 @@
+{
+  "status": "CANDIDATES_GENERATED",
+  "candidate_count": 1,
+  "model": "openai/gpt-oss-120b",
+  "validator_rejection_count": 0,
+  "human_ratings": {
+    "status": "AWAITING_HUMAN_LABELS",
+    "candidate_count": 1,
+    "rated_count": 0
+  },
+  "candidate_file": "eval\\results\\followup_candidates.jsonl",
+  "rating_sheet": "eval\\datasets\\followup_rating_sheet.csv"
+}

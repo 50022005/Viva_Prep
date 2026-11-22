@@ -30,6 +30,9 @@ export default function ResultsPage() {
     ["followup", "Follow-up Quality"],
     ["injection", "Safety & Injection Resilience"],
     ["perf", "Performance"],
+    ["model_comparison", "Model Comparison"],
+    ["agreement", "Human Rater Agreement"],
+    ["failures", "Failure Analysis"],
   ] as const;
 
   const hasResults = sections.some(([key]) => summary[key] != null);

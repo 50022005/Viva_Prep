@@ -25,13 +25,16 @@ services:
       DATABASE_URL: postgresql+psycopg://postgres:postgrespassword@db:5432/vivaprep
       LLM_PROVIDER: ${LLM_PROVIDER:-groq}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
-      LLM_MODEL: ${LLM_MODEL:-llama-3.3-70b-versatile}
-      LLM_MODEL_SMALL: ${LLM_MODEL_SMALL:-llama-3.1-8b-instant}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-120b}
+      LLM_MODEL_SMALL: ${LLM_MODEL_SMALL:-qwen/qwen3.8-27b}
+      EVAL_RESULTS_DIR: /app/eval/results
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - ./eval/results:/app/eval/results
     command: >
       sh -c "alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port 8000"
 

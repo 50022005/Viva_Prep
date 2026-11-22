@@ -8,7 +8,12 @@ OUTPUT = ROOT / "docs" / "RESULTS.md"
 
 def main() -> int:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    lines = ["# VivaPrep Evaluation Results", "", "Metrics in this file are generated only from JSON files under `eval/results/`.", ""]
+    lines = [
+        "# VivaPrep Evaluation Results",
+        "",
+        "Metrics in this file are generated only from JSON files under `eval/results/`.",
+        "",
+    ]
     found = False
     for path in sorted(RESULTS.glob("*_summary.json")):
         found = True

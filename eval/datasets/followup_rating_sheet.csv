@@ -1,1 +1,2 @@
-id,followup_text,weakness,rater1_relevance,rater1_progression,rater2_relevance,rater2_progression
+id,rule_outcome,weakness,parent_question,followup_text,difficulty_change_expected,evidence_refs,rater1_relevance,rater1_progression,rater2_relevance,rater2_progression
+followup-becf6dc2-0aee-4ad5-b464-a6cdeeab5dc5,incomplete,Explain the omitted key point.,"In `math_ops.py` (lines 4-6), how does the `add` function handle its input parameters, logic execution, and potential edge cases?","In `math_ops.py` (lines 4-6), how does the `add` function handle its input parameters, logic execution, and potential edge cases?",same,"[""math_ops.py:4-6""]",,,,

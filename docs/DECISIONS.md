@@ -2,7 +2,7 @@
 
 ## DEC-001: LLM Provider and Models Selection
 - **Date**: 2026-11-21
-- **Status**: Accepted
+- **Status**: Superseded for model IDs and pricing by DEC-006
 - **Context**: viva question generation, answer scoring, and feedback require fast inference, JSON mode/schema support, and tool-calling capabilities under free-tier limits.
 - **Decision**: 
   - Provider: Groq (OpenAI-compatible endpoint at `https://api.groq.com/openai/v1`).
@@ -35,3 +35,10 @@
 - **Status**: Accepted
 - **Context**: Prevent burning Groq rate limits during evaluation reruns while guaranteeing reproducible metrics.
 - **Decision**: Implement an on-disk JSON/SQLite response cache keyed by `sha256(model + prompt_version + prompt + params)` in `eval/results/cache/`. The cache is strictly bypassed in live viva sessions (`production=True`).
+
+## DEC-006: Verified Groq Model IDs
+- **Date**: 2026-11-22
+- **Status**: Accepted; supersedes DEC-001 model IDs
+- **Context**: The prior Llama model IDs were not returned by the configured Groq account's models endpoint.
+- **Decision**: Use `openai/gpt-oss-120b` as the primary model and `qwen/qwen3.8-27b` as the comparison model. Both IDs were available and passed a small live JSON/tool-compatibility request. The official Groq model page listed prices of $0.15/$0.60 per million input/output tokens for GPT-OSS 120B and $0.80/$4.00 for Qwen 3.8 27B on this date. Qwen is a preview model and may be withdrawn; verify the catalog before future runs.
+- **Reference**: https://console.groq.com/docs/models
