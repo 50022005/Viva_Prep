@@ -38,6 +38,9 @@ python eval/scripts/run_perf.py --runs 5 --project <indexed-project>
 python eval/scripts/compare_models.py --limit 10 --project <indexed-project>
 ```
 
+For question evaluation, `--limit` is the number of production/baseline pairs. For example,
+`--limit 50` generates 100 candidate rows; use `--limit 25` for 50 rows total (25 per mode).
+
 Large live runs make multiple model requests. Run them only after checking account quotas; a 429
 response is recorded as a failed evaluation, not a successful result.
 
@@ -52,6 +55,14 @@ response is recorded as a failed evaluation, not a successful result.
   `covered`, `partial`, `missing`, or `contradicted`.
 - Two raters independently fill relevance and progression columns in
   `eval/datasets/followup_rating_sheet.csv`.
+
+AI-generated review suggestions are kept separately in
+`eval/datasets/ai_rating_suggestions.jsonl` and
+`eval/datasets/retrieval_label_suggestions.jsonl`; provisional failure-category and fix suggestions
+for the current failure records are in `eval/datasets/ai_failure_suggestions.jsonl`. These are not
+human labels and must not be copied into the rater columns or treated as ground truth until the team
+reviews and adopts them. Rating suggestions cover only the candidates currently present, and the
+current smoke data does not meet the 50-example targets.
 
 Then compute the labeled results:
 
