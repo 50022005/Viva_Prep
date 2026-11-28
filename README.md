@@ -1,7 +1,7 @@
 # VivaPrep
 
 VivaPrep is an evidence-grounded viva preparation system for implementation understanding. It ingests
-a pinned Python repository and optional PDF report, indexes syntax-aware code units and call graphs,
+a pinned Python repository and optional PDF reports, indexes syntax-aware code units and call graphs,
 generates adaptive viva questions, assesses answers against key points, and produces a session report.
 
 ## Quick Start
