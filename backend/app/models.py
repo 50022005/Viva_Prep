@@ -3,6 +3,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     Column,
     DateTime,
     Float,
@@ -39,6 +40,7 @@ class Project(Base):
     code_units = relationship("CodeUnit", back_populates="project", cascade="all, delete-orphan")
     edges = relationship("Edge", back_populates="project", cascade="all, delete-orphan")
     report_chunks = relationship("ReportChunk", back_populates="project", cascade="all, delete-orphan")
+    report_claims = relationship("ReportClaim", cascade="all, delete-orphan")
     sessions = relationship("SessionModel", back_populates="project", cascade="all, delete-orphan")
     owner = relationship("User", back_populates="projects")
 
@@ -123,6 +125,21 @@ class ReportChunk(Base):
     __table_args__ = (Index("idx_report_chunk_project", "project_id"),)
 
 
+class ReportClaim(Base):
+    __tablename__ = "report_claim"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    project_id = Column(String(36), ForeignKey("project.id", ondelete="CASCADE"), nullable=False, index=True)
+    report_chunk_id = Column(String(36), ForeignKey("report_chunk.id", ondelete="SET NULL"), nullable=True)
+    commit_sha = Column(String(64), nullable=False)
+    claim = Column(Text, nullable=False)
+    kind = Column(String(32), nullable=False)
+    value = Column(String(512), nullable=False)
+    status = Column(String(32), nullable=False)
+    evidence = Column(JSON, nullable=False, default=list)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
 class SessionModel(Base):
     """viva session model ('session' table)."""
 
@@ -140,6 +157,7 @@ class SessionModel(Base):
     project = relationship("Project", back_populates="sessions")
     questions = relationship("Question", back_populates="session", cascade="all, delete-orphan")
     turns = relationship("Turn", back_populates="session", cascade="all, delete-orphan")
+    review_items = relationship("ReviewQueueItem", back_populates="session", cascade="all, delete-orphan")
 
 
 class Question(Base):
@@ -176,12 +194,26 @@ class Turn(Base):
     rule_outcome = Column(String(50), nullable=True)
     score = Column(Float, nullable=True)
     feedback = Column(JSON, nullable=True)
+    needs_review = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     # Relationships
     session = relationship("SessionModel", back_populates="turns")
     question = relationship("Question", back_populates="turns")
     parent_turn = relationship("Turn", remote_side=[id], backref="child_turns")
+
+
+class ReviewQueueItem(Base):
+    __tablename__ = "review_queue"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    session_id = Column(String(36), ForeignKey("session.id", ondelete="CASCADE"), nullable=False, index=True)
+    turn_id = Column(String(36), ForeignKey("turn.id", ondelete="CASCADE"), nullable=False, unique=True)
+    reason = Column(String(1000), nullable=False, default="Student flagged this feedback")
+    status = Column(String(20), nullable=False, default="open", index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    session = relationship("SessionModel", back_populates="review_items")
 
 
 class LLMCall(Base):

@@ -58,9 +58,9 @@ CI also scans repository history on pushes and pull requests.
 ## Current Status
 
 The Assignment 4 build is in progress. Existing Python ingestion, retrieval, adaptive viva, and evaluation
-flows are available locally. Authentication/isolation, several requested product features, full human-rated
-evaluation, and public deployment are not complete. The latest changes add initial report/code claim checks,
-model-call observability, stricter upload validation, production container/deploy scaffolding, and CI secret
-scanning. They have not yet passed the full runtime test/build gates because this environment lacks FastAPI
-and Node/npm. See [`docs/A4_PLAN.md`](./docs/A4_PLAN.md), [`docs/RESULTS.md`](./docs/RESULTS.md),
+flows are available locally. Authentication and report-claim checking are implemented; several requested
+product features, full human-rated evaluation, supported-runtime full test suite, and public deployment remain
+incomplete. The latest changes also add model-call observability, stricter upload validation, production
+container/deploy scaffolding, CI secret scanning, student feedback flags, an admin review queue, and a
+question-generation fallback chain. See [`docs/A4_PLAN.md`](./docs/A4_PLAN.md), [`docs/RESULTS.md`](./docs/RESULTS.md),
 [`PROGRESS.md`](./PROGRESS.md), and [`HUMAN_TODO.md`](./HUMAN_TODO.md) for verified status and open work.

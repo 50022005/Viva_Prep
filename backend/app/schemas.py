@@ -136,6 +136,10 @@ class AnswerSubmit(BaseModel):
     answer_text: str = Field(..., max_length=4000, min_length=1)
 
 
+class FlagFeedbackRequest(BaseModel):
+    reason: str = Field(default="Student flagged this feedback", max_length=1000)
+
+
 class KeyPointMark(BaseModel):
     id: Optional[str] = None
     status: str  # covered | partial | missing | contradicted
@@ -154,6 +158,7 @@ class TurnResponse(BaseModel):
     feedback: Dict[str, Any]
     next_question: Optional[QuestionResponse] = None
     session_completed: bool = False
+    needs_review: bool = False
 
 
 # --- Report ---

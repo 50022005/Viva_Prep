@@ -168,6 +168,7 @@ class LLMClient:
         tools: Optional[List[Dict[str, Any]]] = None,
         production: bool = True,
         session_id: Optional[str] = None,
+        fallback: bool = False,
     ) -> Dict[str, Any]:
         """
         Execute raw LLM chat completion with rate limiting, logging, and backoff.
@@ -185,7 +186,9 @@ class LLMClient:
 
         # Check if running mock mode (e.g. CI or unit tests without API key)
         if not self.api_key or self.api_key.startswith("mock_") or self.client is None:
-            return self._mock_call(messages, purpose, prompt_version, active_model, json_mode, trace_id, session_id)
+            return self._mock_call(
+                messages, purpose, prompt_version, active_model, json_mode, trace_id, session_id, fallback
+            )
 
         max_retries = 3
         backoff = 2.0
@@ -226,6 +229,7 @@ class LLMClient:
                     latency_ms=latency_ms,
                     trace_id=trace_id,
                     session_id=session_id,
+                    fallback=fallback,
                 )
 
                 result = {
@@ -266,6 +270,7 @@ class LLMClient:
                     error=err_str,
                     trace_id=trace_id,
                     session_id=session_id,
+                    fallback=fallback,
                 )
 
                 # Check for 429 rate limit or retry-after
@@ -347,6 +352,7 @@ class LLMClient:
         json_mode: bool,
         trace_id: Optional[str] = None,
         session_id: Optional[str] = None,
+        fallback: bool = False,
     ) -> Dict[str, Any]:
         """Hermetic deterministic mock response for testing/CI when GROQ_API_KEY is not set."""
         latency_ms = 12.0
@@ -360,6 +366,7 @@ class LLMClient:
             latency_ms=latency_ms,
             trace_id=trace_id,
             session_id=session_id,
+            fallback=fallback,
         )
 
         # Context-aware mock payloads

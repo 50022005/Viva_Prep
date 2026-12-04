@@ -1,13 +1,15 @@
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import CodeUnit, Project, Question, SessionModel, Turn, User
+from app.models import CodeUnit, Project, Question, ReviewQueueItem, SessionModel, Turn, User
 from app.schemas import (
     AnswerSubmit,
     EvidenceItem,
+    FlagFeedbackRequest,
     QuestionResponse,
     SessionCreate,
     SessionReportResponse,
@@ -15,13 +17,42 @@ from app.schemas import (
     TurnResponse,
 )
 from app.security import get_current_user
-from app.viva.assess import assess_student_answer
+from app.viva.assess import AssessmentResult, assess_student_answer
 from app.viva.policy import decide_next_step, generate_followup_question
 from app.viva.question_gen import generate_viva_question
 from app.viva.report_gen import generate_session_report
 from app.viva.topic_selector import select_next_topic
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
+logger = logging.getLogger("vivaprep.api.sessions")
+
+
+@router.post("/{session_id}/turns/{turn_id}/flag", status_code=201)
+def flag_feedback(
+    session_id: str,
+    turn_id: str,
+    payload: FlagFeedbackRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    session = _owned_session(session_id, current_user.id, db)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    turn = db.query(Turn).filter(Turn.id == turn_id, Turn.session_id == session.id).first()
+    if not turn:
+        raise HTTPException(status_code=404, detail="Turn not found")
+    if db.query(ReviewQueueItem.id).filter(ReviewQueueItem.turn_id == turn.id).first():
+        raise HTTPException(status_code=409, detail="This feedback has already been flagged")
+    item = ReviewQueueItem(
+        user_id=current_user.id,
+        session_id=session.id,
+        turn_id=turn.id,
+        reason=payload.reason.strip() or "Student flagged this feedback",
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return {"id": item.id, "status": item.status, "created_at": item.created_at}
 
 
 def _owned_session(session_id: str, user_id: str, db: Session) -> SessionModel | None:
@@ -171,7 +202,18 @@ def submit_answer(
         raise HTTPException(status_code=400, detail="No active question found in session.")
 
     # 1. Assess Answer
-    assessment = assess_student_answer(question=active_q, student_answer=payload.answer_text, db=db)
+    try:
+        assessment = assess_student_answer(question=active_q, student_answer=payload.answer_text, db=db)
+    except Exception:
+        logger.exception("Assessment failed; persisting a needs-review result")
+        assessment = AssessmentResult(
+            score=0.0,
+            model_outcome="needs_review",
+            rule_outcome="incomplete",
+            key_point_marks=[{"id": point.get("id"), "status": "missing"} for point in active_q.key_points or []],
+            feedback={"summary": "Automatic assessment failed. This answer has been marked for human review."},
+            needs_review=True,
+        )
 
     # Find parent turn if this is a follow-up
     last_turn = db.query(Turn).filter(Turn.session_id == session_id).order_by(Turn.created_at.desc()).first()
@@ -188,6 +230,7 @@ def submit_answer(
         rule_outcome=assessment.rule_outcome,
         score=assessment.score,
         feedback=assessment.feedback,
+        needs_review=assessment.needs_review,
     )
     db.add(turn)
     db.commit()
@@ -216,6 +259,7 @@ def submit_answer(
         feedback=turn.feedback or {},
         next_question=next_question_resp,
         session_completed=(session.status == "completed"),
+        needs_review=turn.needs_review,
     )
 
 

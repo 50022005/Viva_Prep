@@ -6,6 +6,8 @@
 |---|---:|---|
 | `DATABASE_URL` | Yes | Managed PostgreSQL with pgvector, `postgresql+psycopg://...` |
 | `GROQ_API_KEY` | For live AI | Provider credential; never put it in source control |
+| `JWT_SECRET` | Yes | At least 32 random characters used to sign access tokens |
+| `ADMIN_TOKEN` | Yes | Long random token for observability and feedback review administration |
 | `LLM_MODEL` / `LLM_MODEL_SMALL` | No | Primary and comparison model IDs |
 | `CORS_ORIGINS` | Yes | Comma-separated exact HTTPS frontend origins |
 | `NEXT_PUBLIC_API_URL` | Yes | Public HTTPS backend URL for frontend build/runtime |
@@ -18,7 +20,7 @@
 3. Deploy `frontend/` to Vercel using `deploy/vercel.json`; set `NEXT_PUBLIC_API_URL` to the backend HTTPS origin and rebuild.
 4. Set the backend CORS allow-list to the exact Vercel origin. Do not use `*` in production.
 5. Configure GitHub secrets for any provider deployment automation. GHCR publishing uses the repository `GITHUB_TOKEN`; provider-specific project IDs and tokens are still human setup.
-6. Run `python scripts/smoke_deployed.py https://<backend-host>` after the authentication and ownership endpoints are implemented. The current app has no user-registration endpoint, so the end-to-end smoke runner intentionally reports that gate as blocked.
+6. Point `VIVAPREP_SMOKE_REPO_URL` at a small public Python repository (or use `--repo-url`) and run `python scripts/smoke_deployed.py https://<backend-host>`. The smoke creates a random disposable account, indexes the repository, creates a one-question session, submits one answer, and deletes the project. The disposable account remains in the database and can be removed by the operator after the run.
 
 ## HTTPS, CORS, backup and restore
 
@@ -26,4 +28,4 @@ Terminate HTTPS at Vercel/Railway or a TLS reverse proxy. Only allow the deploye
 
 ## Current deployment gate
 
-Deployment credentials, public URLs, and user registration/authentication are absent. Do not mark the deployment or smoke gate passed until a human deploys and the smoke script completes against the public URL.
+Deployment credentials and public URLs are human setup. Do not mark the deployment or smoke gate passed until a human deploys and the smoke script completes against the public URL.

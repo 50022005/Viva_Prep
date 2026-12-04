@@ -7,8 +7,9 @@ from typing import Any, Dict, Optional
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.llm.client import LLMClient
-from app.models import CodeUnit, Edge, Question, ReportChunk
+from app.models import CodeUnit, Edge, Question, ReportChunk, ReportClaim
 from app.retrieval import retrieve
 from app.viva.validators import QuestionCandidate, ValidationResult, validate_question
 
@@ -128,7 +129,20 @@ def execute_tool_call(tool_name: str, args: Dict[str, Any], project_id: str, db:
 
         elif tool_name == "read_report_section":
             section_query = args.get("section", "").lower()
-            chunks = db.query(ReportChunk).filter(ReportChunk.project_id == project_id).all()
+            contradicted_ids = {
+                row[0]
+                for row in db.query(ReportClaim.report_chunk_id)
+                .filter(ReportClaim.project_id == project_id, ReportClaim.status == "contradicted")
+                .all()
+                if row[0]
+            }
+            chunks = (
+                db.query(ReportChunk)
+                .filter(ReportChunk.project_id == project_id, ~ReportChunk.id.in_(contradicted_ids))
+                .all()
+                if contradicted_ids
+                else db.query(ReportChunk).filter(ReportChunk.project_id == project_id).all()
+            )
             matches = [c for c in chunks if section_query in c.section.lower()][:2]
             return {"sections": [{"section": c.section, "page": c.page, "text": c.text[:600]} for c in matches]}
 
@@ -216,7 +230,10 @@ def generate_viva_question(
     candidate: Optional[QuestionCandidate] = None
     val_res: Optional[ValidationResult] = None
 
-    for attempt in range(max_retries + 1):
+    active_model = client.model
+    for attempt in range(max_retries + 2):
+        use_small_model = attempt == max_retries + 1 and settings.LLM_MODEL_SMALL != client.model
+        active_model = settings.LLM_MODEL_SMALL if use_small_model else client.model
         try:
             if research_notes is None:
                 research_messages: list[Dict[str, Any]] = [
@@ -231,6 +248,8 @@ def generate_viva_question(
                         prompt_version="v2",
                         tools=QUESTION_TOOLS,
                         production=production,
+                        model=active_model,
+                        fallback=use_small_model,
                     )
                     calls = research_response.get("tool_calls") or []
                     if not calls:
@@ -286,6 +305,8 @@ def generate_viva_question(
                 prompt_version="v2",
                 json_mode=True,
                 production=production,
+                model=active_model,
+                fallback=use_small_model,
             )
             content = raw_response.get("content", "{}")
             data = json.loads(content)
@@ -302,6 +323,17 @@ def generate_viva_question(
                 rationale=data.get("rationale", ""),
             )
 
+            contradicted_chunks = {
+                row[0]
+                for row in db.query(ReportClaim.report_chunk_id)
+                .filter(ReportClaim.project_id == project_id, ReportClaim.status == "contradicted")
+                .all()
+                if row[0]
+            }
+            candidate.report_chunk_ids = [
+                chunk_id for chunk_id in candidate.report_chunk_ids if chunk_id not in contradicted_chunks
+            ]
+
             # Ensure evidence includes target unit
             if target_unit_id not in candidate.evidence_unit_ids:
                 candidate.evidence_unit_ids.append(target_unit_id)
@@ -317,7 +349,7 @@ def generate_viva_question(
                     f"Question candidate rejected on attempt {attempt + 1}: {val_res.error}. "
                     f"Candidate text: '{candidate.question[:60]}...'"
                 )
-                if attempt < max_retries:
+                if attempt < max_retries + 1:
                     generation_messages.append({"role": "assistant", "content": content})
                     generation_messages.append(
                         {
@@ -349,7 +381,7 @@ def generate_viva_question(
         report_chunk_ids=candidate.report_chunk_ids,
         key_points=candidate.key_points,
         prompt_version="v2",
-        model=client.model,
+        model=active_model,
     )
     db.add(db_question)
     db.commit()

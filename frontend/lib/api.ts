@@ -13,6 +13,18 @@ export interface ProjectData {
   report_chunks_count: number;
 }
 
+export interface ReportClaimData {
+  id: string;
+  claim: string;
+  kind: string;
+  value: string;
+  status: "supported" | "contradicted" | "unverifiable";
+  evidence: string[];
+  commit_sha: string;
+  report_section: string | null;
+  report_page: number | null;
+}
+
 export interface AuthUserData {
   id: string;
   email: string;
@@ -75,6 +87,7 @@ export interface TurnData {
   feedback: { summary?: string; missed_aspects?: string[]; [key: string]: unknown };
   next_question: QuestionData | null;
   session_completed: boolean;
+  needs_review: boolean;
 }
 
 export interface SessionReportData {
@@ -166,6 +179,14 @@ export function getProject(projectId: string): Promise<ProjectData> {
   return request<ProjectData>(`/projects/${encodeURIComponent(projectId)}`);
 }
 
+export function getReportClaims(projectId: string): Promise<{ claims: ReportClaimData[] }> {
+  return request(`/projects/${encodeURIComponent(projectId)}/claims`);
+}
+
+export function analyzeReport(projectId: string): Promise<{ claims: ReportClaimData[] }> {
+  return request(`/projects/${encodeURIComponent(projectId)}/analyze-report`, { method: "POST" });
+}
+
 export function createSession(payload: SessionCreateData): Promise<SessionData> {
   return request<SessionData>("/sessions", { method: "POST", body: JSON.stringify(payload) });
 }
@@ -178,6 +199,13 @@ export function submitAnswer(sessionId: string, answerText: string): Promise<Tur
   return request<TurnData>(`/sessions/${encodeURIComponent(sessionId)}/answer`, {
     method: "POST",
     body: JSON.stringify({ answer_text: answerText }),
+  });
+}
+
+export function flagFeedback(sessionId: string, turnId: string, reason = "Student flagged this feedback"): Promise<{ id: string; status: string }> {
+  return request(`/sessions/${encodeURIComponent(sessionId)}/turns/${encodeURIComponent(turnId)}/flag`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
   });
 }
 

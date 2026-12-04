@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { getSession, submitAnswer, SessionData, TurnData, QuestionData } from "../../../lib/api";
+import { flagFeedback, getSession, submitAnswer, SessionData, TurnData, QuestionData } from "../../../lib/api";
 
 export default function VivaChatPage() {
   const params = useParams();
@@ -19,6 +19,7 @@ export default function VivaChatPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showEvidence, setShowEvidence] = useState(false);
+  const [flaggedTurns, setFlaggedTurns] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     async function load() {
@@ -60,6 +61,16 @@ export default function VivaChatPage() {
       setError(err.message || "Failed to submit viva answer");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleFlag(turnId: string) {
+    setError(null);
+    try {
+      await flagFeedback(sessionId, turnId);
+      setFlaggedTurns((previous) => new Set(previous).add(turnId));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not flag this feedback");
     }
   }
 
@@ -153,6 +164,11 @@ export default function VivaChatPage() {
             {t.turn.feedback?.summary && (
               <p className="text-sm text-slate-800">{t.turn.feedback.summary}</p>
             )}
+            {t.turn.needs_review && <p className="rounded bg-amber-50 px-3 py-2 text-xs text-amber-900">This assessment needs human review and is not a reliable score.</p>}
+            <button type="button" disabled={flaggedTurns.has(t.turn.turn_id)} onClick={() => void handleFlag(t.turn.turn_id)}
+              className="text-xs font-medium text-indigo-700 underline disabled:text-slate-400 disabled:no-underline">
+              {flaggedTurns.has(t.turn.turn_id) ? "Flag sent for review" : "Flag this feedback"}
+            </button>
 
             {/* Key Point Marks */}
             {t.turn.key_point_marks && t.turn.key_point_marks.length > 0 && (

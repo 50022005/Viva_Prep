@@ -9,14 +9,80 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_db
+from app.ingest.claim_extraction import extract_project_claims
 from app.ingest.conflicts import verify_claims
 from app.ingest.github import clone_or_fetch_repo
 from app.ingest.indexer import run_project_indexing
-from app.models import Project, User
+from app.models import Project, ReportChunk, ReportClaim, User
 from app.schemas import ProjectResponse
 from app.security import get_current_user
 
 router = APIRouter(prefix="/projects", tags=["projects"])
+
+
+@router.post("/{project_id}/analyze-report")
+def analyze_report(project_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Extract report claims with the configured model and verify them against the pinned checkout."""
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if project.status != "ready":
+        raise HTTPException(status_code=409, detail="Project indexing is not complete")
+    repo_path = Path(project.repository_path) if project.repository_path else None
+    if not repo_path or not repo_path.is_dir():
+        raise HTTPException(status_code=409, detail="Pinned repository checkout is unavailable")
+    try:
+        extracted = extract_project_claims(project.id, db)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Report claim extraction failed; try again later") from exc
+
+    db.query(ReportClaim).filter(ReportClaim.project_id == project.id).delete(synchronize_session=False)
+    verified = verify_claims(
+        repo_path,
+        [claim.model_dump() for claim in extracted.claims],
+    )
+    for source, result in zip(extracted.claims, verified, strict=True):
+        db.add(
+            ReportClaim(
+                project_id=project.id,
+                report_chunk_id=source.report_chunk_id,
+                commit_sha=project.commit_sha,
+                claim=source.claim,
+                kind=source.kind,
+                value=source.value,
+                status=result["status"],
+                evidence=result["evidence"],
+            )
+        )
+    db.commit()
+    return {"project_id": project.id, "commit_sha": project.commit_sha, "claims": _claims_payload(db, project.id)}
+
+
+@router.get("/{project_id}/claims")
+def get_report_claims(project_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return {"project_id": project.id, "commit_sha": project.commit_sha, "claims": _claims_payload(db, project.id)}
+
+
+def _claims_payload(db: Session, project_id: str) -> list[dict]:
+    rows = db.query(ReportClaim).filter(ReportClaim.project_id == project_id).order_by(ReportClaim.created_at).all()
+    chunks = {chunk.id: chunk for chunk in db.query(ReportChunk).filter(ReportChunk.project_id == project_id).all()}
+    return [
+        {
+            "id": row.id,
+            "claim": row.claim,
+            "kind": row.kind,
+            "value": row.value,
+            "status": row.status,
+            "evidence": row.evidence,
+            "commit_sha": row.commit_sha,
+            "report_section": chunks[row.report_chunk_id].section if row.report_chunk_id in chunks else None,
+            "report_page": chunks[row.report_chunk_id].page if row.report_chunk_id in chunks else None,
+        }
+        for row in rows
+    ]
 
 
 @router.post("/{project_id}/conflicts")

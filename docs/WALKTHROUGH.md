@@ -43,10 +43,12 @@ The Next.js pages cover ingestion, viva configuration, chat-style answers, evide
 
 ## Assignment 4 additions and limits
 
-`ingest/conflicts.py` performs deterministic checks over typed claims (file, symbol, dependency, endpoint) and
-`POST /projects/{id}/conflicts` runs them against the pinned checkout. The current route expects the claims to
-be supplied in the request; automated report-claim extraction, persistence, browser conflict display, and
-question suppression are still incomplete.
+`ingest/claim_extraction.py` asks the configured model to extract typed, checkable report statements. The
+`POST /projects/{id}/analyze-report` endpoint verifies them with deterministic file, symbol, dependency, and
+endpoint checks against the pinned checkout, then stores status, source chunk, evidence, and commit SHA.
+`GET /projects/{id}/claims` returns that history, and the project page displays it. Contradicted report chunks
+are filtered from question-generation report tools and candidate evidence. The separate
+`POST /projects/{id}/conflicts` endpoint still accepts caller-supplied claims for direct checks.
 
 Every logged model request receives a trace ID. Session requests attach a session ID through request context.
 `GET /admin/observability` and `/admin/observability` show aggregate latency, cost, error/fallback rates,
@@ -57,3 +59,9 @@ user's ownership, and project deletion removes the owned record and its temporar
 `JWT_SECRET` in production. The API tests still need to run on the supported Python 3.11 runtime, and the
 authenticated deployment smoke flow needs credentials and a deployed environment. Full evaluation figures
 also await the independent human labels documented in `HUMAN_TODO.md`.
+
+Students can flag assessment feedback from a session turn. The item is stored without duplicating the
+student's answer; the admin review queue shows its question, feedback summary, score, and student reason.
+The admin API requires `ADMIN_TOKEN`. Model question generation uses the configured smaller model after
+primary-model retries and then a deterministic code-grounded template. Failed assessment requests and
+unverified answer quotes are surfaced as needing human review.

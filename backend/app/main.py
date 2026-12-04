@@ -12,7 +12,7 @@ from app.api import auth, projects, results, sessions
 from app.config import settings
 from app.db import get_db, init_db
 from app.llm.logging import current_session_id
-from app.models import LLMCall
+from app.models import LLMCall, Project, Question, ReviewQueueItem, SessionModel, Turn
 from app.schemas import HealthResponse
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -97,6 +97,53 @@ def observability_summary(db: Session = Depends(get_db), authorization: str = He
         },
         "call_count": sum(len(calls) for calls in groups.values()),
     }
+
+
+def _require_admin(authorization: str) -> None:
+    if not settings.ADMIN_TOKEN:
+        raise HTTPException(status_code=503, detail="Admin access is not configured")
+    if not hmac.compare_digest(authorization, f"Bearer {settings.ADMIN_TOKEN}"):
+        raise HTTPException(status_code=401, detail="Admin authorization required")
+
+
+@app.get("/admin/review-queue", tags=["admin"])
+def list_review_queue(db: Session = Depends(get_db), authorization: str = Header(default="")):
+    _require_admin(authorization)
+    rows = (
+        db.query(ReviewQueueItem, Turn, Question, SessionModel, Project)
+        .join(Turn, ReviewQueueItem.turn_id == Turn.id)
+        .join(Question, Turn.question_id == Question.id)
+        .join(SessionModel, ReviewQueueItem.session_id == SessionModel.id)
+        .join(Project, SessionModel.project_id == Project.id)
+        .order_by(ReviewQueueItem.created_at.desc())
+        .all()
+    )
+    return {
+        "items": [
+            {
+                "id": item.id,
+                "status": item.status,
+                "reason": item.reason,
+                "created_at": item.created_at,
+                "project_name": project.name,
+                "question": question.text,
+                "feedback": (turn.feedback or {}).get("summary", ""),
+                "score": turn.score,
+            }
+            for item, turn, question, session, project in rows
+        ]
+    }
+
+
+@app.post("/admin/review-queue/{item_id}/resolve", tags=["admin"])
+def resolve_review_item(item_id: str, db: Session = Depends(get_db), authorization: str = Header(default="")):
+    _require_admin(authorization)
+    item = db.query(ReviewQueueItem).filter(ReviewQueueItem.id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Review item not found")
+    item.status = "resolved"
+    db.commit()
+    return {"id": item.id, "status": item.status}
 
 
 @app.get("/health", response_model=HealthResponse, tags=["system"])

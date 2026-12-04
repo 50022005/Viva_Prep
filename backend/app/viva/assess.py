@@ -26,6 +26,7 @@ class AssessmentResult:
     feedback: Dict[str, Any]
     misconception: bool = False
     raw_response: str = ""
+    needs_review: bool = False
 
 
 def normalize_whitespace(text: str) -> str:
@@ -165,18 +166,27 @@ def assess_student_answer(
     )
     content = raw_response.get("content", "{}")
 
+    malformed_response = False
     try:
         data = json.loads(content)
+        if not isinstance(data, dict) or not isinstance(data.get("key_point_marks"), list):
+            malformed_response = True
+            data = {}
     except Exception:
+        malformed_response = True
         data = {}
 
     key_point_marks = data.get("key_point_marks", [])
+    expected_ids = {point.get("id") for point in question.key_points if point.get("id")}
+    returned_ids = {mark.get("id") for mark in key_point_marks if isinstance(mark, dict)}
+    incomplete_coverage = not expected_ids.issubset(returned_ids)
     model_outcome = data.get("model_outcome", "incomplete")
     misconception = bool(data.get("misconception", False))
     feedback = data.get("feedback", {})
 
     # Deterministic Post-Processing:
     # 1. Quote Verification
+    failed_quote_verification = False
     for mark in key_point_marks:
         quote = mark.get("quote_from_answer")
         if quote and not verify_quote(quote, student_answer):
@@ -186,6 +196,7 @@ def assess_student_answer(
             )
             mark["status"] = "missing"
             mark["quote_from_answer"] = None
+            failed_quote_verification = True
 
     # If model failed to return all key points, ensure every key point is marked
     marked_ids = {m.get("id") for m in key_point_marks}
@@ -217,6 +228,7 @@ def assess_student_answer(
         feedback=feedback,
         misconception=misconception,
         raw_response=content,
+        needs_review=malformed_response or incomplete_coverage or failed_quote_verification,
     )
 
 

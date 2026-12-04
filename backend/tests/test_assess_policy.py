@@ -4,7 +4,7 @@ import pytest
 
 from app.models import CodeUnit, Project, Question, SessionModel, Turn
 from app.schemas import RuleOutcomeEnum
-from app.viva.assess import compute_score_from_marks, derive_rule_outcome, verify_quote
+from app.viva.assess import assess_student_answer, compute_score_from_marks, derive_rule_outcome, verify_quote
 from app.viva.policy import decide_next_step, lower_difficulty, raise_difficulty
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
@@ -23,6 +23,28 @@ def test_quote_verification():
     assert verify_quote("we used bitwise shifting operations", answer) is False
     assert verify_quote(None, answer) is False
     assert verify_quote("", answer) is False
+
+
+def test_invalid_assessment_response_is_marked_for_human_review(db_session):
+    question = Question(
+        session_id="test-session",
+        category="code_understanding",
+        difficulty="intermediate",
+        text="Explain the function.",
+        evidence_unit_ids=[],
+        report_chunk_ids=[],
+        key_points=[{"id": "kp1", "statement": "Explains the result."}],
+        prompt_version="v2",
+        model="test",
+    )
+
+    class InvalidClient:
+        def call_raw(self, **kwargs):
+            return {"content": "not valid JSON"}
+
+    result = assess_student_answer(question, "It returns the sum.", db_session, llm_client=InvalidClient())
+    assert result.needs_review is True
+    assert result.key_point_marks[0]["status"] == "missing"
 
 
 def test_score_calculation():

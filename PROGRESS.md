@@ -8,27 +8,24 @@ This build pass prepared deployment, security scanning, bounded input handling, 
 
 | Phase | Status | Evidence / remaining gate |
 |---|---|---|
-| 0. Assignment 3 gaps | Partial | Fixed Compose's call to nonexistent Alembic config. Compose config passes. Frontend build, ESLint, and TypeScript checks pass using temporary Node 20.20.2. 28 backend tests passed; five TestClient-based tests hang with this host's Python 3.14 runtime (CI targets Python 3.11). Docker daemon is inaccessible. |
-| 1. Hardening/engineering | Partial | CORS allow-list, report bounds/type checks, GitHub URL restriction in production, model timeouts, trace/session fields, observability API/page, multi-stage non-root images, CI gitleaks action, GHCR publishing, signed bearer auth, ownership checks, and project deletion added. Auth API tests are written but TestClient hangs on host Python 3.14; rerun on Python 3.11. Encrypted token storage, review queue, complete fallback, frontend tests, provider deploy command, and full-history secret scan remain open. |
-| 2. Core product/F7 | Partial | Deterministic typed claim checks and endpoint added, with planted-conflict unit tests. LLM claim extraction, persisted conflict results, UI display, and excluding contradicted claims from question generation remain open. Difficulty/focus already exists. |
+| 0. Assignment 3 gaps | Partial | Fixed Compose's call to nonexistent Alembic config. Base and production Compose configs validate with deployment variables. Frontend build, ESLint, and TypeScript checks pass using temporary Node 20.20.2. The backend lock had Python 3.12-only NumPy/NetworkX pins and an editable package entry that broke Docker installation; those were corrected. TestClient-backed API requests still stall in this host. Docker daemon is inaccessible. |
+| 1. Hardening/engineering | Partial | CORS allow-list, report bounds/type checks, GitHub URL restriction in production, model timeouts, trace/session fields, observability API/page, multi-stage non-root images, CI gitleaks action, GHCR publishing, signed bearer auth, ownership checks, deletion, protected feedback review queue, smaller-model/template fallback, and assessment needs-review state added. Focused feature tests pass. Encrypted token storage, frontend automated tests, provider deploy command, and full-history secret scan remain open. |
+| 2. Core product/F7 | Partial | LLM report-claim extraction, deterministic pinned-commit checks, persisted claims/evidence, project-page display, and contradicted-chunk filtering in question generation implemented. Focused tests pass. Still needs broad fixture coverage and supported-runtime full suite. Difficulty/focus already exists. |
 | 3. Explain/mutation | Not started | Explain mode, mutation operators, deterministic mutation answer key, browser flows and tests. |
 | 4. Mock viva/question bank/progress/plan/versions | Not started | All listed feature flows and API/UI tests. |
 | 5. JavaScript/TypeScript | Deferred proposal | No implementation or JS/TS benchmark. Supervisor agreement required before treating it as dropped. |
 | 6. Scaled evaluation | Partial | Harness and candidate artifacts exist; run metadata stamping added to common output helpers. Current dataset is fixture smoke scale; human labels, multi-repo data, alternatives and required robustness/performance runs remain open. |
 | 7. Functional suite | Not started | No `tests/functional/cases.yaml` or functional runner. |
-| 8. Deployment preparation | Partial | Production compose and provider config prepared. Public deployment and authenticated smoke still need credentials and a deployment environment. |
-| 9. Repository facts | Partial | A4 plan, scope changes, eval design, inventory and deployment docs added. Architecture/walkthrough updated for auth; `docs/openapi.json` must be fetched from a running API. |
+| 8. Deployment preparation | Partial | Production compose and provider config prepared; smoke script now performs registration, ingestion, one viva answer, and project cleanup when given a small public Python repository. Public deployment and smoke execution still need credentials and a deployment environment. |
+| 9. Repository facts | Partial | A4 plan, scope changes, eval design, inventory and deployment docs added. Architecture/walkthrough updated; `docs/openapi.json` generated from the current FastAPI app schema. Fetch it from the deployed API after deployment. |
 
 ## Validation from this pass
 
-- `python3 -m compileall -q backend/app backend/tests scripts`: passed.
-- `python3 scripts/smoke_deployed.py --help`: passed.
-- `docker compose config -q`: passed.
-- `git diff --check`: passed.
-- `python3 -m pytest backend/tests -q`: could not collect; `ModuleNotFoundError: fastapi`.
-- Ruff check/format on the backend: passed after mechanically fixing pre-existing import-order violations.
-- Auth implementation: Ruff, format check, and Python compileall pass. Auth/password/JWT and API isolation tests are present; full API execution hangs under this host's Python 3.14 TestClient runtime and must be rerun with CI's Python 3.11.
-- `python3 -m pytest backend/tests -q`: not completed because Starlette `TestClient` hangs on the host's Python 3.14 runtime; a non-TestClient subset passed (28 passed, 5 deselected).
+- Python 3.11.18 installed in `/tmp`; pinned backend lock installs after changing `networkx` to 3.6.1, `numpy` to 2.4.6, and removing its unnecessary `-e .` self-install entry.
+- Ruff check/format, Python compileall, fresh SQLite schema initialization, Compose config validation, smoke-script CLI, and `git diff --check` pass.
+- Focused F7, review queue, fallback, and needs-review tests pass. A broad Python 3.11 non-HTTP subset is being rerun after the latest changes.
+- TestClient-backed API cases still hang in this host, including `/health`; a faulthandler trace showed the stall inside Starlette's in-process request transport. A full API suite result is not claimed.
+- Frontend production build, ESLint, and TypeScript checks pass on Node 20.20.2.
 - Frontend: `npm ci`, `npm run build`, `npm run lint` (`eslint .`), and `npx tsc --noEmit` passed. Next.js was updated to 15.5.29 and a PostCSS override added; npm install reported zero vulnerabilities.
 - Docker image builds: unavailable because Docker daemon access is denied.
 - Full-history secret scan: not run locally because Gitleaks is absent; CI action and hook are configured.
@@ -39,10 +36,9 @@ This build pass prepared deployment, security scanning, bounded input handling, 
 
 ## Next steps
 
-1. Run the full backend suite and authenticated API smoke on Python 3.11; verify the new auth flow and ownership isolation.
-2. Finish F7: extract claims with the configured LLM, persist verified results, show conflicts in the browser, and prove question generation filters contradicted claims.
-3. Add review queue and reviewer UI; finish robust model fallback and expose actionable errors.
-4. Implement missing P1 mock viva/question bank/progress/revision plan/version comparison features and functional cases.
-5. Build/start Compose, run the full checks, and resolve all failures.
-6. Have two independent raters complete the blind rating sheets, obtain supervisor decisions, then run required held-out evaluations and at least 200 production-like requests.
-7. Deploy with human credentials, fetch `docs/openapi.json`, and run the authenticated public smoke flow.
+1. Resolve the host's in-process ASGI test stall or run the complete API suite in CI; verify auth and isolation there.
+2. Add encrypted read-only GitHub token storage and use it only in repository clones.
+3. Implement missing P1 explain/mutation, mock viva/question bank/progress/revision plan/version comparison features and functional cases.
+4. Build/start Compose, run the full checks, and resolve all failures.
+5. Have two independent raters complete the blind rating sheets, obtain supervisor decisions, then run required held-out evaluations and at least 200 production-like requests.
+6. Deploy with human credentials, fetch `docs/openapi.json`, and run the authenticated public smoke flow.

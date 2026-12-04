@@ -218,6 +218,39 @@ def test_generate_researches_with_tools_then_requests_json(qgen_project_and_sess
     assert question.evidence_unit_ids == [target.id]
 
 
+def test_question_generation_uses_small_model_before_template_fallback(qgen_project_and_session, db_session):
+    from app.config import settings
+
+    proj_id, _ = qgen_project_and_session
+    target = db_session.query(CodeUnit).filter(CodeUnit.project_id == proj_id, CodeUnit.name == "multiply").first()
+    session = SessionModel(project_id=proj_id, difficulty="intermediate", focus_categories=[], max_questions=1)
+    db_session.add(session)
+    db_session.commit()
+    requests = []
+
+    class InvalidClient:
+        model = "test-primary"
+
+        def call_raw(self, **kwargs):
+            requests.append(kwargs)
+            return {"content": "{}", "tool_calls": []}
+
+    question = generate_viva_question(
+        project_id=proj_id,
+        session_id=session.id,
+        target_unit=target,
+        category="debugging",
+        difficulty="intermediate",
+        db=db_session,
+        llm_client=InvalidClient(),
+        max_retries=1,
+    )
+    assert question.model == settings.LLM_MODEL_SMALL
+    assert requests[-1]["model"] == settings.LLM_MODEL_SMALL
+    assert requests[-1]["fallback"] is True
+    assert "multiply" in question.text
+
+
 def test_generate_20_questions_pass_validators(qgen_project_and_session, db_session):
     """
     Gate requirement: 20 generated questions pass validators; rejection and fallback are logged.

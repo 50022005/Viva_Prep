@@ -35,10 +35,10 @@ As mandated by Section 14 of the brief, the following tasks require human interv
 - [ ] Run `python scripts/export_openapi.py https://<backend-host>` and commit the live API schema to `docs/openapi.json`.
 
 ## 5. Remaining engineering
-- [x] Add registration/login, token validation, per-user project/session ownership, project deletion cascade, and cross-user denial tests (API tests still need execution on Python 3.11).
+- [x] Add registration/login, token validation, per-user project/session ownership, project deletion cascade, and cross-user denial tests. The Python 3.11 non-HTTP suite passes; the host stalls in TestClient-backed API requests, so run those cases in CI.
 - [ ] Add encrypted read-only GitHub token storage and define its user-facing flow.
-- [ ] Complete F7 model claim extraction, saved conflict results, visible conflict UI, and question-generation exclusion tests.
-- [ ] Add `review_queue`, student feedback flag action, and admin review page; finish fallback chain and needs-review state.
+- [x] Implement F7 model claim extraction, saved conflict results, visible conflict UI, and contradicted-claim exclusion tests. Broader held-out evaluation remains open.
+- [x] Add `review_queue`, student feedback flag action, and admin review page; add smaller-model then evidence-template question fallback and a visible needs-review state. Runtime/integration validation remains open.
 - [ ] Complete explain/mutation questions, mock viva, question bank, progress/revision plan/version comparison, JS/TS decision, and functional test runner.
 - [x] Install Node 20.20.2 in `/tmp` and run the frontend production build, ESLint, and TypeScript check. These passed; Next.js was updated to 15.5.29 and the npm install reported zero vulnerabilities.
 - [ ] Build and start both production containers from Compose, rerun the full API suite on Python 3.11, and run the full-history secret scan after installing Gitleaks.

@@ -8,6 +8,7 @@ PROMPTS = {
     "assess_holistic": "v2",
     "followup_gen": "v2",
     "holistic": "v2",
+    "report_claim_extraction": "v1",
 }
 
 MODELS = {
@@ -18,6 +19,7 @@ MODELS = {
     "holistic": settings.LLM_MODEL,
     "comparison": settings.LLM_MODEL_SMALL,
     "embedding": settings.EMBEDDING_MODEL,
+    "report_claim_extraction": settings.LLM_MODEL,
 }
 
 

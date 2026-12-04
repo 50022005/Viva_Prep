@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { getProject, createSession, ProjectData } from "../../../lib/api";
+import { analyzeReport, createSession, getProject, getReportClaims, ProjectData, ReportClaimData } from "../../../lib/api";
 
 const CATEGORIES = [
   { id: "code_understanding", label: "Code Understanding" },
@@ -27,12 +27,16 @@ export default function ProjectSetupPage() {
   const [difficulty, setDifficulty] = useState("intermediate");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [maxQuestions, setMaxQuestions] = useState(6);
+  const [claims, setClaims] = useState<ReportClaimData[]>([]);
+  const [analyzing, setAnalyzing] = useState(false);
 
   useEffect(() => {
     async function load() {
       try {
         const data = await getProject(projectId);
         setProject(data);
+        const savedClaims = await getReportClaims(projectId);
+        setClaims(savedClaims.claims);
       } catch (err: any) {
         setError(err.message || "Failed to load project");
       } finally {
@@ -46,6 +50,19 @@ export default function ProjectSetupPage() {
     setSelectedCategories((prev) =>
       prev.includes(catId) ? prev.filter((c) => c !== catId) : [...prev, catId]
     );
+  }
+
+  async function handleAnalyzeReport() {
+    setAnalyzing(true);
+    setError(null);
+    try {
+      const result = await analyzeReport(projectId);
+      setClaims(result.claims);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Report analysis failed");
+    } finally {
+      setAnalyzing(false);
+    }
   }
 
   async function handleStartViva(e: React.FormEvent) {
@@ -115,6 +132,37 @@ export default function ProjectSetupPage() {
           </div>
         </div>
       </div>
+
+      {project.report_chunks_count > 0 && (
+        <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Report and code check</h2>
+              <p className="text-sm text-slate-500">Claims are checked against commit {project.commit_sha.slice(0, 7)}.</p>
+            </div>
+            <button type="button" onClick={handleAnalyzeReport} disabled={analyzing || project.status !== "ready"}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              {analyzing ? "Checking report…" : "Analyze report"}
+            </button>
+          </div>
+          {claims.length > 0 ? (
+            <ul className="space-y-3">
+              {claims.map((item) => (
+                <li key={item.id} className="rounded-lg border border-slate-200 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-slate-900">{item.claim}</span>
+                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${item.status === "supported" ? "bg-emerald-100 text-emerald-800" : item.status === "contradicted" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}`}>
+                      {item.status}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">{item.kind}: {item.value}{item.report_page ? ` · report page ${item.report_page}` : ""}</p>
+                  {item.evidence.length > 0 && <p className="mt-1 text-xs text-slate-600">Code evidence: {item.evidence.join(", ")}</p>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-slate-500">No analyzed claims yet. Analysis requires a readable report.</p>}
+        </section>
+      )}
 
       {/* Viva Configuration Form */}
       <div className="bg-white rounded-xl border border-slate-200 p-6 md:p-8 shadow-sm">
