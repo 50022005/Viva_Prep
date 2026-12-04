@@ -181,6 +181,7 @@ class SessionModel(Base):
     focus_categories = Column(JSON, nullable=False, default=list)  # list of str
     max_questions = Column(Integer, nullable=False, default=6)
     status = Column(String(50), nullable=False, default="in_progress")  # in_progress, completed
+    time_limit_seconds = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     # Relationships

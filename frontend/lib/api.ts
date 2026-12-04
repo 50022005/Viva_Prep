@@ -121,6 +121,7 @@ export interface SessionData {
   max_questions: number;
   status: string;
   created_at: string;
+  remaining_time_seconds: number | null;
   current_question: QuestionData | null;
 }
 
@@ -143,6 +144,7 @@ export interface TurnData {
   next_question: QuestionData | null;
   session_completed: boolean;
   needs_review: boolean;
+  remaining_time_seconds: number | null;
 }
 
 export interface SessionReportData {
@@ -169,6 +171,9 @@ export interface SessionReportData {
     recommendation: string;
   }>;
   summary: string;
+  time_per_question: Array<{ question_id: string; question: string; seconds: number }>;
+  elapsed_seconds: number;
+  time_limit_seconds: number | null;
 }
 
 export interface SessionCreateData {
@@ -176,6 +181,7 @@ export interface SessionCreateData {
   difficulty: string;
   focus_categories: string[];
   max_questions: number;
+  time_limit_seconds?: number | null;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

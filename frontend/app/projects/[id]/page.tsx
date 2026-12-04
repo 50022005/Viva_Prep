@@ -27,6 +27,7 @@ export default function ProjectSetupPage() {
   const [difficulty, setDifficulty] = useState("intermediate");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [maxQuestions, setMaxQuestions] = useState(6);
+  const [timeLimitSeconds, setTimeLimitSeconds] = useState(0);
   const [claims, setClaims] = useState<ReportClaimData[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   const [versions, setVersions] = useState<ProjectVersionData[]>([]);
@@ -159,6 +160,7 @@ export default function ProjectSetupPage() {
         difficulty,
         focus_categories: selectedCategories,
         max_questions: maxQuestions,
+        time_limit_seconds: timeLimitSeconds || null,
       });
       router.push(`/sessions/${session.id}`);
     } catch (err: any) {
@@ -325,6 +327,15 @@ export default function ProjectSetupPage() {
         </h2>
 
         <form onSubmit={handleStartViva} className="space-y-6">
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">Mock viva timer</label>
+            <select value={timeLimitSeconds} onChange={(event) => setTimeLimitSeconds(Number(event.target.value))} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <option value={0}>Practice without a timer</option>
+              <option value={900}>Timed mock viva · 15 minutes</option>
+              <option value={1800}>Timed mock viva · 30 minutes</option>
+              <option value={3600}>Timed mock viva · 60 minutes</option>
+            </select>
+          </div>
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-2">
               Initial Difficulty

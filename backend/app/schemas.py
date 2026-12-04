@@ -136,6 +136,7 @@ class SessionCreate(BaseModel):
     difficulty: DifficultyEnum = DifficultyEnum.intermediate
     focus_categories: List[CategoryEnum] = []
     max_questions: int = Field(default=6, ge=1, le=20)
+    time_limit_seconds: Optional[int] = Field(default=None, ge=60, le=7200)
 
 
 class SessionResponse(BaseModel):
@@ -146,6 +147,7 @@ class SessionResponse(BaseModel):
     max_questions: int
     status: str
     created_at: datetime
+    remaining_time_seconds: Optional[int] = None
     current_question: Optional[QuestionResponse] = None
 
 
@@ -176,6 +178,7 @@ class TurnResponse(BaseModel):
     next_question: Optional[QuestionResponse] = None
     session_completed: bool = False
     needs_review: bool = False
+    remaining_time_seconds: Optional[int] = None
 
 
 # --- Report ---
@@ -188,3 +191,6 @@ class SessionReportResponse(BaseModel):
     missed_key_points: List[Dict[str, Any]]
     revision_topics: List[Dict[str, Any]]
     summary: str
+    time_per_question: List[Dict[str, Any]] = []
+    elapsed_seconds: int = 0
+    time_limit_seconds: Optional[int] = None

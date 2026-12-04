@@ -2005,6 +2005,19 @@
             "minimum": 1.0,
             "title": "Max Questions",
             "default": 6
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 7200.0,
+                "minimum": 60.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
           }
         },
         "type": "object",
@@ -2060,6 +2073,31 @@
           "summary": {
             "type": "string",
             "title": "Summary"
+          },
+          "time_per_question": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Time Per Question",
+            "default": []
+          },
+          "elapsed_seconds": {
+            "type": "integer",
+            "title": "Elapsed Seconds",
+            "default": 0
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
           }
         },
         "type": "object",
@@ -2108,6 +2146,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "remaining_time_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Time Seconds"
           },
           "current_question": {
             "anyOf": [
@@ -2190,6 +2239,17 @@
             "type": "boolean",
             "title": "Needs Review",
             "default": false
+          },
+          "remaining_time_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Time Seconds"
           }
         },
         "type": "object",

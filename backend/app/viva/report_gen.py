@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime
 from typing import Any, Dict, List
 
 from sqlalchemy.orm import Session
@@ -28,6 +29,18 @@ def generate_session_report(session_id: str, db: Session, llm_client: LLMClient 
     sha_short = commit_sha[:7]
 
     turns = db.query(Turn).filter(Turn.session_id == session_id).all()
+    elapsed_seconds = max(0, int((datetime.utcnow() - session.created_at).total_seconds()))
+    time_per_question = []
+    for turn in turns:
+        question = db.query(Question).filter(Question.id == turn.question_id).first()
+        if question:
+            time_per_question.append(
+                {
+                    "question_id": question.id,
+                    "question": question.text,
+                    "seconds": max(0, int((turn.created_at - question.created_at).total_seconds())),
+                }
+            )
     if not turns:
         return {
             "session_id": session_id,
@@ -38,6 +51,9 @@ def generate_session_report(session_id: str, db: Session, llm_client: LLMClient 
             "missed_key_points": [],
             "revision_topics": [],
             "summary": "No viva turns were recorded for this session.",
+            "time_per_question": [],
+            "elapsed_seconds": elapsed_seconds,
+            "time_limit_seconds": session.time_limit_seconds,
         }
 
     # 1. Aggregate Scores
@@ -155,4 +171,7 @@ def generate_session_report(session_id: str, db: Session, llm_client: LLMClient 
         "missed_key_points": missed_key_points,
         "revision_topics": revision_topics,
         "summary": summary,
+        "time_per_question": time_per_question,
+        "elapsed_seconds": elapsed_seconds,
+        "time_limit_seconds": session.time_limit_seconds,
     }

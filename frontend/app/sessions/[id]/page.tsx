@@ -11,6 +11,7 @@ export default function VivaChatPage() {
   const sessionId = params.id as string;
 
   const [session, setSession] = useState<SessionData | null>(null);
+  const [remainingTime, setRemainingTime] = useState<number | null>(null);
   const [currentQuestion, setCurrentQuestion] = useState<QuestionData | null>(null);
   const [turns, setTurns] = useState<{ turn: TurnData; answerText: string }[]>([]);
 
@@ -26,6 +27,7 @@ export default function VivaChatPage() {
       try {
         const sess = await getSession(sessionId);
         setSession(sess);
+        setRemainingTime(sess.remaining_time_seconds);
         setCurrentQuestion(sess.current_question);
       } catch (err: any) {
         setError(err.message || "Failed to load viva session");
@@ -35,6 +37,22 @@ export default function VivaChatPage() {
     }
     load();
   }, [sessionId]);
+
+  useEffect(() => {
+    if (remainingTime === null || remainingTime <= 0 || session?.status !== "in_progress") return;
+    const timer = window.setInterval(() => {
+      setRemainingTime((value) => (value === null ? null : Math.max(0, value - 1)));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [remainingTime, session?.status]);
+
+  useEffect(() => {
+    if (remainingTime !== 0 || session?.status !== "in_progress") return;
+    getSession(sessionId).then((latest) => {
+      setSession(latest);
+      setRemainingTime(latest.remaining_time_seconds);
+    }).catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not refresh timed session status"));
+  }, [remainingTime, session?.status, sessionId]);
 
   async function handleAnswerSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -46,12 +64,13 @@ export default function VivaChatPage() {
 
     try {
       const turn = await submitAnswer(sessionId, submittedAnswer);
+      setRemainingTime(turn.remaining_time_seconds);
       setTurns((prev) => [...prev, { turn, answerText: submittedAnswer }]);
       setAnswerText("");
 
       if (turn.session_completed) {
         if (session) {
-          setSession({ ...session, status: "completed" });
+          setSession({ ...session, status: "completed", remaining_time_seconds: turn.remaining_time_seconds });
         }
         setCurrentQuestion(null);
       } else if (turn.next_question) {
@@ -99,6 +118,9 @@ export default function VivaChatPage() {
           <span className="text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-semibold capitalize border border-indigo-200">
             {session.difficulty}
           </span>
+          {remainingTime !== null && <span aria-live="polite" className={`text-sm font-bold tabular-nums ${remainingTime <= 60 ? "text-rose-700" : "text-slate-700"}`}>
+            {Math.floor(remainingTime / 60).toString().padStart(2, "0")}:{(remainingTime % 60).toString().padStart(2, "0")}
+          </span>}
           <span
             className={`text-xs px-2.5 py-1 rounded-full font-semibold capitalize ${
               session.status === "completed"
@@ -112,12 +134,12 @@ export default function VivaChatPage() {
       </div>
 
       {/* Completed State Banner */}
-      {session.status === "completed" && (
+      {(session.status === "completed" || session.status === "timed_out") && (
         <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-6 text-center space-y-3">
           <div className="w-12 h-12 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto text-xl font-bold">
             &check;
           </div>
-          <h3 className="text-lg font-bold text-emerald-900">Viva Examination Complete</h3>
+          <h3 className="text-lg font-bold text-emerald-900">{session.status === "timed_out" ? "Mock viva time expired" : "Viva Examination Complete"}</h3>
           <p className="text-sm text-emerald-700 max-w-md mx-auto">
             You have answered all topics for this session. Your score, key-point breakdown, and
             targeted revision recommendations are ready.
@@ -215,7 +237,7 @@ export default function VivaChatPage() {
       ))}
 
       {/* Current Active Question Card */}
-      {currentQuestion && session.status !== "completed" && (
+      {currentQuestion && session.status === "in_progress" && remainingTime !== 0 && (
         <div className="bg-white rounded-xl border border-indigo-200 shadow-sm p-6 space-y-4">
           <div className="flex justify-between items-center">
             <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">

@@ -1,5 +1,6 @@
 import logging
 import uuid
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -25,6 +26,21 @@ from app.viva.topic_selector import select_next_topic
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 logger = logging.getLogger("vivaprep.api.sessions")
+
+
+def _remaining_time(session: SessionModel) -> int | None:
+    if session.time_limit_seconds is None:
+        return None
+    elapsed = max(0, int((datetime.utcnow() - session.created_at).total_seconds()))
+    return max(0, session.time_limit_seconds - elapsed)
+
+
+def _expire_session_if_needed(session: SessionModel, db: Session) -> int | None:
+    remaining = _remaining_time(session)
+    if remaining == 0 and session.status == "in_progress":
+        session.status = "timed_out"
+        db.commit()
+    return remaining
 
 
 @router.post("/{session_id}/turns/{turn_id}/flag", status_code=201)
@@ -115,6 +131,7 @@ def create_session(
         difficulty=payload.difficulty.value,
         focus_categories=[c.value for c in payload.focus_categories],
         max_questions=payload.max_questions,
+        time_limit_seconds=payload.time_limit_seconds,
         status="in_progress",
     )
     db.add(session)
@@ -148,6 +165,7 @@ def create_session(
         status=session.status,
         created_at=session.created_at,
         current_question=current_q_resp,
+        remaining_time_seconds=_remaining_time(session),
     )
 
 
@@ -161,6 +179,7 @@ def get_session(
     session = _owned_session(session_id, current_user.id, db)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
+    remaining = _expire_session_if_needed(session, db)
 
     # Get latest question in session
     latest_q = db.query(Question).filter(Question.session_id == session_id).order_by(Question.created_at.desc()).first()
@@ -175,6 +194,7 @@ def get_session(
         status=session.status,
         created_at=session.created_at,
         current_question=q_resp,
+        remaining_time_seconds=remaining,
     )
 
 
@@ -192,6 +212,12 @@ def submit_answer(
     session = _owned_session(session_id, current_user.id, db)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
+
+    _expire_session_if_needed(session, db)
+    if session.status == "timed_out":
+        raise HTTPException(
+            status_code=409, detail="Mock viva time has expired. Open the session report to review your results."
+        )
 
     if session.status == "completed":
         raise HTTPException(status_code=400, detail="Viva session is already completed.")
@@ -260,6 +286,7 @@ def submit_answer(
         next_question=next_question_resp,
         session_completed=(session.status == "completed"),
         needs_review=turn.needs_review,
+        remaining_time_seconds=_remaining_time(session),
     )
 
 

@@ -104,3 +104,7 @@ def init_db() -> None:
     if "needs_review" not in turn_columns:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE turn ADD COLUMN needs_review BOOLEAN NOT NULL DEFAULT FALSE"))
+    session_columns = {column["name"] for column in inspect(engine).get_columns("session")}
+    if "time_limit_seconds" not in session_columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE session ADD COLUMN time_limit_seconds INTEGER"))

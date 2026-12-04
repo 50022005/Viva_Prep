@@ -85,6 +85,14 @@ export default function SessionReportPage() {
           {report.summary}
         </div>
 
+        {report.time_limit_seconds !== null && <section className="space-y-3">
+          <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Timed mock viva</h3>
+          <p className="text-sm text-slate-600">Elapsed {Math.floor(report.elapsed_seconds / 60)}m {report.elapsed_seconds % 60}s of {Math.floor(report.time_limit_seconds / 60)}m allowed</p>
+          <ul className="space-y-2">{report.time_per_question.map((item) => <li key={item.question_id} className="flex justify-between gap-4 rounded-lg bg-slate-50 p-3 text-xs">
+            <span>{item.question}</span><span className="shrink-0 font-semibold">{Math.floor(item.seconds / 60)}m {item.seconds % 60}s</span>
+          </li>)}</ul>
+        </section>}
+
         {/* Score Category Breakdown */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           {/* Categories */}
