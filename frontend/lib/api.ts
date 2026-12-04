@@ -61,6 +61,16 @@ export interface RevisionPlanItemData {
   priority: number;
 }
 
+export interface CodeUnitOptionData {
+  id: string;
+  name: string;
+  qualified_name: string;
+  kind: string;
+  file_path: string;
+  start_line: number;
+  end_line: number;
+}
+
 export interface AuthUserData {
   id: string;
   email: string;
@@ -250,6 +260,17 @@ export function getProjectProgress(projectId: string): Promise<ProgressData> {
 
 export function getRevisionPlan(projectId: string): Promise<{ items: RevisionPlanItemData[] }> {
   return request(`/projects/${encodeURIComponent(projectId)}/revision-plan`);
+}
+
+export function getProjectUnits(projectId: string): Promise<{ units: CodeUnitOptionData[] }> {
+  return request(`/projects/${encodeURIComponent(projectId)}/units`);
+}
+
+export function createExplainSession(projectId: string, unitId: string, difficulty: string): Promise<SessionData> {
+  return request(`/projects/${encodeURIComponent(projectId)}/units/explain-session`, {
+    method: "POST",
+    body: JSON.stringify({ unit_id: unitId, difficulty }),
+  });
 }
 
 export function getReportClaims(projectId: string): Promise<{ claims: ReportClaimData[] }> {

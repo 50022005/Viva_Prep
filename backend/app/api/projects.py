@@ -15,6 +15,7 @@ from app.ingest.github import clone_or_fetch_repo
 from app.ingest.indexer import run_project_indexing
 from app.models import (
     CodeUnit,
+    Edge,
     Project,
     Question,
     ReportChunk,
@@ -24,7 +25,7 @@ from app.models import (
     User,
     UserGitHubCredential,
 )
-from app.schemas import ProjectResponse, ReindexRequest
+from app.schemas import ExplainSessionRequest, ProjectResponse, ReindexRequest, SessionResponse
 from app.security import decrypt_github_token, get_current_user
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -182,6 +183,109 @@ def get_question_bank(
             }
         )
     return {"questions": output}
+
+
+@router.get("/{project_id}/units")
+def list_project_units(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    units = (
+        db.query(CodeUnit)
+        .filter(CodeUnit.project_id == project.id)
+        .order_by(CodeUnit.file_path, CodeUnit.start_line)
+        .all()
+    )
+    return {
+        "units": [
+            {
+                "id": u.id,
+                "name": u.name,
+                "qualified_name": u.qualified_name,
+                "kind": u.kind,
+                "file_path": u.file_path,
+                "start_line": u.start_line,
+                "end_line": u.end_line,
+            }
+            for u in units
+        ]
+    }
+
+
+@router.post("/{project_id}/units/explain-session", response_model=SessionResponse, status_code=201)
+def create_explain_session(
+    project_id: str,
+    payload: ExplainSessionRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    unit = db.query(CodeUnit).filter(CodeUnit.id == payload.unit_id, CodeUnit.project_id == project.id).first()
+    if not unit:
+        raise HTTPException(status_code=404, detail="Code unit not found")
+    callers = (
+        db.query(Edge).filter(Edge.project_id == project.id, Edge.dst_unit_id == unit.id, Edge.kind == "calls").all()
+    )
+    callees = (
+        db.query(Edge).filter(Edge.project_id == project.id, Edge.src_unit_id == unit.id, Edge.kind == "calls").all()
+    )
+    related_ids = [edge.src_unit_id for edge in callers[:2]] + [
+        edge.dst_unit_id for edge in callees[:2] if edge.dst_unit_id
+    ]
+    session = SessionModel(
+        project_id=project.id,
+        difficulty=payload.difficulty.value,
+        focus_categories=["code_understanding"],
+        max_questions=1,
+        status="in_progress",
+    )
+    db.add(session)
+    db.flush()
+    question = Question(
+        session_id=session.id,
+        topic_id=unit.id,
+        category="code_understanding",
+        difficulty=payload.difficulty.value,
+        text=f"Explain how `{unit.qualified_name}` works, including its inputs, control flow, and how its callers or callees shape its role.",
+        evidence_unit_ids=[unit.id, *related_ids],
+        key_points=[
+            {
+                "id": "explain-responsibility",
+                "statement": f"Explains the responsibility and behavior of {unit.qualified_name}, grounded in its implementation.",
+            },
+            {
+                "id": "explain-flow",
+                "statement": f"Describes the inputs, control flow, and output or side effects visible in the implementation: {unit.source[:160]}",
+            },
+            {
+                "id": "explain-context",
+                "statement": f"Connects the function to its callers or callees: {len(callers)} caller edge(s), {len(callees)} callee edge(s).",
+            },
+        ],
+        prompt_version="explain.v1",
+        model="deterministic",
+    )
+    db.add(question)
+    db.commit()
+    db.refresh(session)
+    from app.api.sessions import _build_question_response
+
+    return SessionResponse(
+        id=session.id,
+        project_id=session.project_id,
+        difficulty=session.difficulty,
+        focus_categories=session.focus_categories,
+        max_questions=session.max_questions,
+        status=session.status,
+        created_at=session.created_at,
+        current_question=_build_question_response(question, db),
+    )
 
 
 @router.get("/{project_id}/progress")

@@ -71,6 +71,11 @@ class ReindexRequest(BaseModel):
     commit_sha: str = Field(..., min_length=40, max_length=40, pattern="^[0-9a-fA-F]{40}$")
 
 
+class ExplainSessionRequest(BaseModel):
+    unit_id: str
+    difficulty: DifficultyEnum = DifficultyEnum.intermediate
+
+
 class CodeUnitSummary(BaseModel):
     id: str
     file_path: str

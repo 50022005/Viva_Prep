@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { analyzeReport, createSession, getProject, getProjectProgress, getProjectQuestionBank, getProjectVersions, getReportClaims, getRevisionPlan, ProjectData, ProjectQuestionData, ProjectVersionData, ProgressData, RevisionPlanItemData, reindexProject, ReportClaimData } from "../../../lib/api";
+import { analyzeReport, createExplainSession, createSession, getProject, getProjectProgress, getProjectQuestionBank, getProjectUnits, getProjectVersions, getReportClaims, getRevisionPlan, CodeUnitOptionData, ProjectData, ProjectQuestionData, ProjectVersionData, ProgressData, RevisionPlanItemData, reindexProject, ReportClaimData } from "../../../lib/api";
 
 const CATEGORIES = [
   { id: "code_understanding", label: "Code Understanding" },
@@ -36,6 +36,9 @@ export default function ProjectSetupPage() {
   const [missedOnly, setMissedOnly] = useState(false);
   const [progress, setProgress] = useState<ProgressData | null>(null);
   const [revisionPlan, setRevisionPlan] = useState<RevisionPlanItemData[]>([]);
+  const [units, setUnits] = useState<CodeUnitOptionData[]>([]);
+  const [selectedUnit, setSelectedUnit] = useState("");
+  const [explainStarting, setExplainStarting] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -50,6 +53,9 @@ export default function ProjectSetupPage() {
         setBank(bankData.questions);
         setProgress(progressData);
         setRevisionPlan(planData.items);
+        const unitData = await getProjectUnits(projectId);
+        setUnits(unitData.units);
+        setSelectedUnit(unitData.units[0]?.id ?? "");
         const savedClaims = await getReportClaims(projectId);
         setClaims(savedClaims.claims);
       } catch (err: any) {
@@ -100,6 +106,19 @@ export default function ProjectSetupPage() {
       setBank(result.questions);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not load question bank");
+    }
+  }
+
+  async function handleExplainMode() {
+    if (!selectedUnit) return;
+    setExplainStarting(true);
+    setError(null);
+    try {
+      const session = await createExplainSession(projectId, selectedUnit, difficulty);
+      router.push(`/sessions/${session.id}`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not start explain mode");
+      setExplainStarting(false);
     }
   }
 
@@ -248,6 +267,19 @@ export default function ProjectSetupPage() {
       )}
 
       {/* Viva Configuration Form */}
+      <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-3">
+        <h2 className="text-lg font-bold text-slate-900">Explain a function</h2>
+        <p className="text-sm text-slate-500">Choose a code unit and explain its behavior, control flow, and place in the call graph.</p>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <select aria-label="Function to explain" value={selectedUnit} onChange={(event) => setSelectedUnit(event.target.value)} className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.qualified_name} — {unit.file_path}:{unit.start_line}</option>)}
+          </select>
+          <button type="button" onClick={handleExplainMode} disabled={!selectedUnit || explainStarting || project.status !== "ready"} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            {explainStarting ? "Starting…" : "Start explain mode"}
+          </button>
+        </div>
+      </section>
+
       <div className="bg-white rounded-xl border border-slate-200 p-6 md:p-8 shadow-sm">
         <h2 className="text-lg font-bold text-slate-900 mb-6">
           Configure Your Oral Viva
