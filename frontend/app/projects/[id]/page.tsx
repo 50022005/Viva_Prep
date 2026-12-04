@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { analyzeReport, createSession, getProject, getProjectVersions, getReportClaims, ProjectData, ProjectVersionData, reindexProject, ReportClaimData } from "../../../lib/api";
+import { analyzeReport, createSession, getProject, getProjectProgress, getProjectQuestionBank, getProjectVersions, getReportClaims, getRevisionPlan, ProjectData, ProjectQuestionData, ProjectVersionData, ProgressData, RevisionPlanItemData, reindexProject, ReportClaimData } from "../../../lib/api";
 
 const CATEGORIES = [
   { id: "code_understanding", label: "Code Understanding" },
@@ -32,6 +32,10 @@ export default function ProjectSetupPage() {
   const [versions, setVersions] = useState<ProjectVersionData[]>([]);
   const [newCommit, setNewCommit] = useState("");
   const [reindexing, setReindexing] = useState(false);
+  const [bank, setBank] = useState<ProjectQuestionData[]>([]);
+  const [missedOnly, setMissedOnly] = useState(false);
+  const [progress, setProgress] = useState<ProgressData | null>(null);
+  const [revisionPlan, setRevisionPlan] = useState<RevisionPlanItemData[]>([]);
 
   useEffect(() => {
     async function load() {
@@ -40,6 +44,12 @@ export default function ProjectSetupPage() {
         setProject(data);
         const versionData = await getProjectVersions(projectId);
         setVersions(versionData.versions);
+        const [bankData, progressData, planData] = await Promise.all([
+          getProjectQuestionBank(projectId), getProjectProgress(projectId), getRevisionPlan(projectId),
+        ]);
+        setBank(bankData.questions);
+        setProgress(progressData);
+        setRevisionPlan(planData.items);
         const savedClaims = await getReportClaims(projectId);
         setClaims(savedClaims.claims);
       } catch (err: any) {
@@ -80,6 +90,16 @@ export default function ProjectSetupPage() {
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not create project version");
       setReindexing(false);
+    }
+  }
+
+  async function handleMissedFilter(enabled: boolean) {
+    setMissedOnly(enabled);
+    try {
+      const result = await getProjectQuestionBank(projectId, enabled);
+      setBank(result.questions);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not load question bank");
     }
   }
 
@@ -170,6 +190,30 @@ export default function ProjectSetupPage() {
             <span className="text-xs text-slate-500">{new Date(version.created_at).toLocaleString()}</span>
           </li>
         ))}</ul>}
+      </section>
+
+      <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <h2 className="text-lg font-bold text-slate-900">Progress and revision</h2>
+        <p className="text-sm text-slate-600">{progress?.answered_count ?? 0} answers recorded</p>
+        {progress && Object.keys(progress.category_scores).length > 0 && <ul className="grid gap-2 sm:grid-cols-2">
+          {Object.entries(progress.category_scores).map(([category, score]) => <li key={category} className="rounded-lg bg-slate-50 p-3 text-sm">
+            <span className="font-medium">{category.replaceAll("_", " ")}</span><span className="float-right font-semibold">{Math.round(score * 100)}%</span>
+          </li>)}
+        </ul>}
+        <h3 className="font-semibold text-slate-800">Revision priorities</h3>
+        {revisionPlan.length ? <ol className="list-decimal space-y-2 pl-5 text-sm">{revisionPlan.map((item) => <li key={item.unit_id}>
+          <span className="font-medium">{item.qualified_name}</span> <span className="text-slate-500">({item.reference}; average {Math.round(item.average_score * 100)}%)</span>
+        </li>)}</ol> : <p className="text-sm text-slate-500">Answer viva questions to build a code linked revision plan.</p>}
+      </section>
+
+      <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-slate-900">Question bank</h2>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={missedOnly} onChange={(event) => handleMissedFilter(event.target.checked)} /> Missed only</label>
+        </div>
+        {bank.length ? <ul className="space-y-3">{bank.map((question) => <li key={question.id} className="rounded-lg border border-slate-200 p-3">
+          <p className="text-sm font-medium">{question.text}</p><p className="mt-1 text-xs text-slate-500">{question.category.replaceAll("_", " ")} · {question.difficulty}{question.score !== null ? ` · score ${Math.round(question.score * 100)}%` : " · unanswered"}</p>
+          <a className="mt-2 inline-block text-xs font-semibold text-indigo-700 hover:underline" href={`/sessions/${question.session_id}`}>Open session</a>
+        </li>)}</ul> : <p className="text-sm text-slate-500">No matching questions yet.</p>}
       </section>
 
       {project.report_chunks_count > 0 && (

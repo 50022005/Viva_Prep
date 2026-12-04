@@ -13,7 +13,17 @@ from app.ingest.claim_extraction import extract_project_claims
 from app.ingest.conflicts import verify_claims
 from app.ingest.github import clone_or_fetch_repo
 from app.ingest.indexer import run_project_indexing
-from app.models import Project, ReportChunk, ReportClaim, User, UserGitHubCredential
+from app.models import (
+    CodeUnit,
+    Project,
+    Question,
+    ReportChunk,
+    ReportClaim,
+    SessionModel,
+    Turn,
+    User,
+    UserGitHubCredential,
+)
 from app.schemas import ProjectResponse, ReindexRequest
 from app.security import decrypt_github_token, get_current_user
 
@@ -130,6 +140,123 @@ def check_report_conflicts(
 def _github_token_for_user(db: Session, user_id: str) -> Optional[str]:
     credential = db.query(UserGitHubCredential).filter(UserGitHubCredential.user_id == user_id).first()
     return decrypt_github_token(credential.encrypted_token) if credential else None
+
+
+@router.get("/{project_id}/question-bank")
+def get_question_bank(
+    project_id: str,
+    missed: bool = False,
+    category: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    rows = (
+        db.query(Question, Turn)
+        .join(SessionModel, Question.session_id == SessionModel.id)
+        .outerjoin(Turn, Turn.question_id == Question.id)
+        .filter(SessionModel.project_id == project.id)
+        .order_by(Question.created_at.desc())
+        .all()
+    )
+    output = []
+    for question, turn in rows:
+        is_missed = bool(turn and turn.score is not None and turn.score < 1.0)
+        if missed and not is_missed:
+            continue
+        if category and question.category != category:
+            continue
+        output.append(
+            {
+                "id": question.id,
+                "session_id": question.session_id,
+                "category": question.category,
+                "difficulty": question.difficulty,
+                "text": question.text,
+                "topic_id": question.topic_id,
+                "evidence_unit_ids": question.evidence_unit_ids or [],
+                "score": turn.score if turn else None,
+                "missed": is_missed,
+            }
+        )
+    return {"questions": output}
+
+
+@router.get("/{project_id}/progress")
+def get_project_progress(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    rows = (
+        db.query(Question.category, Question.difficulty, Turn.score)
+        .join(SessionModel, Question.session_id == SessionModel.id)
+        .join(Turn, Turn.question_id == Question.id)
+        .filter(SessionModel.project_id == project.id, Turn.score.isnot(None))
+        .all()
+    )
+    buckets: dict[tuple[str, str], list[float]] = {}
+    category_buckets: dict[str, list[float]] = {}
+    for category, difficulty, score in rows:
+        buckets.setdefault((category, difficulty), []).append(float(score))
+        category_buckets.setdefault(category, []).append(float(score))
+    return {
+        "project_id": project.id,
+        "answered_count": len(rows),
+        "category_scores": {
+            category: round(sum(scores) / len(scores), 4) for category, scores in category_buckets.items()
+        },
+        "category_difficulty_scores": {
+            f"{category}:{difficulty}": round(sum(scores) / len(scores), 4)
+            for (category, difficulty), scores in buckets.items()
+        },
+    }
+
+
+@router.get("/{project_id}/revision-plan")
+def get_revision_plan(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    rows = (
+        db.query(Question.topic_id, Turn.score)
+        .join(SessionModel, Question.session_id == SessionModel.id)
+        .join(Turn, Turn.question_id == Question.id)
+        .filter(SessionModel.project_id == project.id, Question.topic_id.isnot(None), Turn.score.isnot(None))
+        .all()
+    )
+    buckets: dict[str, list[float]] = {}
+    for unit_id, score in rows:
+        buckets.setdefault(unit_id, []).append(float(score))
+    units = {unit.id: unit for unit in db.query(CodeUnit).filter(CodeUnit.id.in_(buckets)).all()} if buckets else {}
+    plan = []
+    for unit_id, scores in buckets.items():
+        unit = units.get(unit_id)
+        if not unit:
+            continue
+        average = sum(scores) / len(scores)
+        plan.append(
+            {
+                "unit_id": unit.id,
+                "qualified_name": unit.qualified_name,
+                "file_path": unit.file_path,
+                "reference": f"{unit.file_path}:{unit.start_line}-{unit.end_line} @ {project.commit_sha[:7]}",
+                "average_score": round(average, 4),
+                "attempts": len(scores),
+                "priority": round(1 - average, 4),
+            }
+        )
+    plan.sort(key=lambda item: (-item["priority"], item["qualified_name"]))
+    return {"project_id": project.id, "items": plan}
 
 
 @router.post("", response_model=ProjectResponse)

@@ -32,6 +32,35 @@ export interface ProjectVersionData {
   created_at: string;
 }
 
+export interface ProjectQuestionData {
+  id: string;
+  session_id: string;
+  category: string;
+  difficulty: string;
+  text: string;
+  topic_id: string | null;
+  evidence_unit_ids: string[];
+  score: number | null;
+  missed: boolean;
+}
+
+export interface ProgressData {
+  project_id: string;
+  answered_count: number;
+  category_scores: Record<string, number>;
+  category_difficulty_scores: Record<string, number>;
+}
+
+export interface RevisionPlanItemData {
+  unit_id: string;
+  qualified_name: string;
+  file_path: string;
+  reference: string;
+  average_score: number;
+  attempts: number;
+  priority: number;
+}
+
 export interface AuthUserData {
   id: string;
   email: string;
@@ -208,6 +237,19 @@ export function reindexProject(projectId: string, commitSha: string): Promise<Pr
     method: "POST",
     body: JSON.stringify({ commit_sha: commitSha }),
   });
+}
+
+export function getProjectQuestionBank(projectId: string, missed = false): Promise<{ questions: ProjectQuestionData[] }> {
+  const query = missed ? "?missed=true" : "";
+  return request(`/projects/${encodeURIComponent(projectId)}/question-bank${query}`);
+}
+
+export function getProjectProgress(projectId: string): Promise<ProgressData> {
+  return request(`/projects/${encodeURIComponent(projectId)}/progress`);
+}
+
+export function getRevisionPlan(projectId: string): Promise<{ items: RevisionPlanItemData[] }> {
+  return request(`/projects/${encodeURIComponent(projectId)}/revision-plan`);
 }
 
 export function getReportClaims(projectId: string): Promise<{ claims: ReportClaimData[] }> {
