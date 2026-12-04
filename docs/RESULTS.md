@@ -943,7 +943,7 @@ Metrics in this file are generated only from JSON files under `eval/results/`.
     }
   ],
   "run_metadata": {
-    "commit_sha": "4ce876c5f56f2a549ba14caa6c206b20ec49a233",
+    "commit_sha": "1404fed2b36c2c9b9c9325a8c2ece2977508644d",
     "model_names": [
       "BAAI/bge-small-en-v1.5",
       "openai/gpt-oss-120b",

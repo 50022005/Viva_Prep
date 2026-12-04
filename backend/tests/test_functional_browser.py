@@ -14,6 +14,10 @@ def test_browser_functional_flows():
     if not npm:
         pytest.skip("npm is required to run the browser functional suite")
 
+    playwright = FRONTEND / "node_modules" / ".bin" / ("playwright.cmd" if os.name == "nt" else "playwright")
+    if not playwright.is_file():
+        pytest.skip("install frontend dependencies before running the browser functional suite")
+
     environment = os.environ.copy()
     environment["CI"] = "1"
     result = subprocess.run(
