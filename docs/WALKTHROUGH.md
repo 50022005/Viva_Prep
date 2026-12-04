@@ -65,3 +65,8 @@ student's answer; the admin review queue shows its question, feedback summary, s
 The admin API requires `ADMIN_TOKEN`. Model question generation uses the configured smaller model after
 primary-model retries and then a deterministic code-grounded template. Failed assessment requests and
 unverified answer quotes are surfaced as needing human review.
+
+Private repository access is optional. An account can save one fine-grained GitHub token limited to the
+repository with Contents: Read-only. The backend stores only Fernet ciphertext and uses the decrypted value
+for the HTTPS clone request. Keep `GITHUB_TOKEN_ENCRYPTION_KEY` stable and backed up; changing it without
+re-encrypting stored credentials makes them unavailable.

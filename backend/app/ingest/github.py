@@ -1,3 +1,4 @@
+import base64
 import logging
 import os
 import shutil
@@ -32,7 +33,7 @@ SKIP_DIRECTORIES = {
 
 
 def clone_or_fetch_repo(
-    repo_url: str, commit_sha: Optional[str] = None, dest_dir: Optional[str] = None
+    repo_url: str, commit_sha: Optional[str] = None, dest_dir: Optional[str] = None, github_token: Optional[str] = None
 ) -> Tuple[Path, str]:
     """
     Clones a repository or uses a local path, checking out the pinned commit SHA.
@@ -52,16 +53,24 @@ def clone_or_fetch_repo(
     # 2. Remote clone into temporary or specified directory
     target_path = Path(dest_dir) if dest_dir else Path(tempfile.mkdtemp(prefix="vivaprep_repo_"))
     logger.info(f"Cloning {repo_url} into {target_path}...")
+    clone_env = None
+    if github_token:
+        auth_value = base64.b64encode(f"x-access-token:{github_token}".encode("utf-8")).decode("ascii")
+        clone_env = {
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+            "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {auth_value}",
+        }
 
     try:
         if commit_sha and len(commit_sha) == 40:
             # Full clone needed if checking out a specific detached commit SHA
-            repo = git.Repo.clone_from(repo_url, target_path)
+            repo = git.Repo.clone_from(repo_url, target_path, env=clone_env)
             repo.git.checkout(commit_sha)
             resolved_sha = commit_sha
         else:
             # Shallow clone
-            repo = git.Repo.clone_from(repo_url, target_path, depth=1)
+            repo = git.Repo.clone_from(repo_url, target_path, depth=1, env=clone_env)
             if commit_sha:
                 repo.git.checkout(commit_sha)
             resolved_sha = repo.head.commit.hexsha
@@ -69,10 +78,13 @@ def clone_or_fetch_repo(
         logger.info(f"Cloned successfully. Resolved commit SHA: {resolved_sha}")
         return target_path, resolved_sha
     except Exception as e:
-        logger.error(f"Failed to clone repository {repo_url}: {e}")
+        if github_token:
+            logger.error("Failed to retrieve repository with the configured GitHub credential")
+        else:
+            logger.error(f"Failed to clone repository {repo_url}: {e}")
         if target_path.exists() and not dest_dir:
             shutil.rmtree(target_path, ignore_errors=True)
-        raise RuntimeError(f"Could not clone repository: {e}") from e
+        raise RuntimeError("Could not retrieve repository. Check the URL and read-only GitHub token access.") from None
 
 
 def is_ignored(rel_path: Path, gitignore_patterns: List[str]) -> bool:

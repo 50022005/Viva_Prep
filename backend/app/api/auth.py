@@ -3,9 +3,15 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.db import get_db
-from app.models import User
-from app.schemas import AuthResponse, LoginRequest, RegisterRequest, UserResponse
-from app.security import create_access_token, get_current_user, hash_password, verify_password
+from app.models import User, UserGitHubCredential
+from app.schemas import AuthResponse, GitHubTokenRequest, LoginRequest, RegisterRequest, UserResponse
+from app.security import (
+    create_access_token,
+    encrypt_github_token,
+    get_current_user,
+    hash_password,
+    verify_password,
+)
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -59,3 +65,35 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserResponse)
 def get_me(user: User = Depends(get_current_user)):
     return UserResponse(id=user.id, email=user.email, created_at=user.created_at)
+
+
+@router.get("/github-token")
+def get_github_token_status(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    configured = db.query(UserGitHubCredential.user_id).filter(UserGitHubCredential.user_id == user.id).first()
+    return {"configured": configured is not None}
+
+
+@router.put("/github-token")
+def save_github_token(
+    payload: GitHubTokenRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    token = payload.token.strip()
+    if len(token) < 20 or any(char.isspace() for char in token):
+        raise HTTPException(status_code=422, detail="Enter a valid GitHub access token")
+    encrypted = encrypt_github_token(token)
+    credential = db.query(UserGitHubCredential).filter(UserGitHubCredential.user_id == user.id).first()
+    if credential is None:
+        credential = UserGitHubCredential(user_id=user.id, encrypted_token=encrypted)
+        db.add(credential)
+    else:
+        credential.encrypted_token = encrypted
+    db.commit()
+    return {"configured": True}
+
+
+@router.delete("/github-token", status_code=204)
+def delete_github_token(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    db.query(UserGitHubCredential).filter(UserGitHubCredential.user_id == user.id).delete(synchronize_session=False)
+    db.commit()

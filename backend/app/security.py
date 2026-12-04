@@ -8,6 +8,7 @@ import secrets
 import time
 from typing import Any
 
+from cryptography.fernet import Fernet, InvalidToken
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
@@ -93,6 +94,27 @@ def get_current_user(authorization: str = Header(default=""), db: Session = Depe
     if not user:
         raise HTTPException(status_code=401, detail="Account no longer exists")
     return user
+
+
+def _github_fernet() -> Fernet:
+    key = settings.GITHUB_TOKEN_ENCRYPTION_KEY
+    if not key:
+        raise HTTPException(status_code=503, detail="GitHub token encryption is not configured")
+    try:
+        return Fernet(key.encode("ascii"))
+    except (ValueError, UnicodeEncodeError) as exc:
+        raise HTTPException(status_code=503, detail="GitHub token encryption key is invalid") from exc
+
+
+def encrypt_github_token(token: str) -> str:
+    return _github_fernet().encrypt(token.encode("utf-8")).decode("ascii")
+
+
+def decrypt_github_token(ciphertext: str) -> str:
+    try:
+        return _github_fernet().decrypt(ciphertext.encode("ascii")).decode("utf-8")
+    except (InvalidToken, UnicodeDecodeError, UnicodeEncodeError) as exc:
+        raise RuntimeError("Stored GitHub credential cannot be decrypted") from exc
 
 
 def _b64encode(value: bytes) -> str:

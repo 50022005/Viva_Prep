@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import {
   AuthUserData,
   createProject,
+  deleteGitHubToken,
   getCurrentUser,
+  getGitHubTokenStatus,
   getProject,
   login,
   logout,
   ProjectData,
   register,
+  saveGitHubToken,
 } from "../lib/api";
 
 export default function HomePage() {
@@ -29,6 +32,10 @@ export default function HomePage() {
   const [authPassword, setAuthPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [githubToken, setGithubToken] = useState("");
+  const [githubTokenConfigured, setGithubTokenConfigured] = useState(false);
+  const [githubTokenMessage, setGithubTokenMessage] = useState("");
+  const [githubTokenBusy, setGithubTokenBusy] = useState(false);
 
   useEffect(() => {
     if (!window.localStorage.getItem("vivaprep_access_token")) {
@@ -40,6 +47,11 @@ export default function HomePage() {
       .catch(() => logout())
       .finally(() => setAuthChecking(false));
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    getGitHubTokenStatus().then((result) => setGithubTokenConfigured(result.configured)).catch(() => setGithubTokenConfigured(false));
+  }, [user]);
 
   async function handleAuthSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -106,6 +118,36 @@ export default function HomePage() {
     }
   }
 
+  async function handleSaveGithubToken(e: React.FormEvent) {
+    e.preventDefault();
+    setGithubTokenBusy(true);
+    setGithubTokenMessage("");
+    try {
+      await saveGitHubToken(githubToken);
+      setGithubToken("");
+      setGithubTokenConfigured(true);
+      setGithubTokenMessage("Read-only token saved securely.");
+    } catch (err) {
+      setGithubTokenMessage(err instanceof Error ? err.message : "Could not save token");
+    } finally {
+      setGithubTokenBusy(false);
+    }
+  }
+
+  async function handleDeleteGithubToken() {
+    setGithubTokenBusy(true);
+    setGithubTokenMessage("");
+    try {
+      await deleteGitHubToken();
+      setGithubTokenConfigured(false);
+      setGithubTokenMessage("Saved GitHub token removed.");
+    } catch (err) {
+      setGithubTokenMessage(err instanceof Error ? err.message : "Could not remove token");
+    } finally {
+      setGithubTokenBusy(false);
+    }
+  }
+
   function handleFillSample() {
     setRepoUrl("backend/tests/fixtures/sample_repo");
     setCommitSha("fixture-commit-c0ffee");
@@ -159,6 +201,22 @@ export default function HomePage() {
           call graphs, and generates evidence-grounded oral exam questions.
         </p>
       </div>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-semibold text-slate-900">Private GitHub repository access</h2>
+            <p className="text-xs text-slate-600">Optional. Use a fine-grained token limited to the selected repository with Contents: Read-only.</p>
+          </div>
+          {githubTokenConfigured && <span className="text-xs font-semibold text-emerald-700">Token saved</span>}
+        </div>
+        <form onSubmit={handleSaveGithubToken} className="flex flex-wrap gap-2">
+          <input type="password" autoComplete="new-password" minLength={20} maxLength={500} required value={githubToken} onChange={(event) => setGithubToken(event.target.value)} placeholder={githubTokenConfigured ? "Enter a replacement token" : "github_pat_…"} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <button disabled={githubTokenBusy} className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{githubTokenConfigured ? "Replace token" : "Save token"}</button>
+          {githubTokenConfigured && <button type="button" disabled={githubTokenBusy} onClick={() => void handleDeleteGithubToken()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 disabled:opacity-50">Remove</button>}
+        </form>
+        {githubTokenMessage && <p role="status" className="text-xs text-slate-600">{githubTokenMessage}</p>}
+      </section>
 
       <div className="bg-white rounded-xl border border-slate-200 p-6 md:p-8 shadow-sm">
         <form onSubmit={handleSubmit} className="space-y-6">

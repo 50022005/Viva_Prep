@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     ADMIN_TOKEN: str = ""
     JWT_SECRET: str = ""
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    GITHUB_TOKEN_ENCRYPTION_KEY: str = ""
     PROJECT_NAME: str = "VivaPrep"
     VERSION: str = "0.1.0"
 

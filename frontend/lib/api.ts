@@ -143,6 +143,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new Error(message);
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
@@ -165,6 +166,18 @@ export function login(email: string, password: string): Promise<AuthUserData> {
 
 export function getCurrentUser(): Promise<AuthUserData> {
   return request<AuthUserData>("/auth/me");
+}
+
+export function getGitHubTokenStatus(): Promise<{ configured: boolean }> {
+  return request("/auth/github-token");
+}
+
+export function saveGitHubToken(token: string): Promise<{ configured: boolean }> {
+  return request("/auth/github-token", { method: "PUT", body: JSON.stringify({ token }) });
+}
+
+export function deleteGitHubToken(): Promise<void> {
+  return request("/auth/github-token", { method: "DELETE" });
 }
 
 export function logout(): void {

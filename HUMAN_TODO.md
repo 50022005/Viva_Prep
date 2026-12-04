@@ -36,7 +36,7 @@ As mandated by Section 14 of the brief, the following tasks require human interv
 
 ## 5. Remaining engineering
 - [x] Add registration/login, token validation, per-user project/session ownership, project deletion cascade, and cross-user denial tests. The Python 3.11 non-HTTP suite passes; the host stalls in TestClient-backed API requests, so run those cases in CI.
-- [ ] Add encrypted read-only GitHub token storage and define its user-facing flow.
+- [x] Add encrypted per-user GitHub token storage, Contents-read-only setup instructions, and use tokens only for HTTPS clone requests. Configure and back up `GITHUB_TOKEN_ENCRYPTION_KEY` before enabling private repository access.
 - [x] Implement F7 model claim extraction, saved conflict results, visible conflict UI, and contradicted-claim exclusion tests. Broader held-out evaluation remains open.
 - [x] Add `review_queue`, student feedback flag action, and admin review page; add smaller-model then evidence-template question fallback and a visible needs-review state. Runtime/integration validation remains open.
 - [ ] Complete explain/mutation questions, mock viva, question bank, progress/revision plan/version comparison, JS/TS decision, and functional test runner.

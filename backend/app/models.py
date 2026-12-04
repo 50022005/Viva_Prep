@@ -54,6 +54,18 @@ class User(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     projects = relationship("Project", back_populates="owner", cascade="all, delete-orphan")
+    github_credential = relationship(
+        "UserGitHubCredential", back_populates="user", cascade="all, delete-orphan", uselist=False
+    )
+
+
+class UserGitHubCredential(Base):
+    __tablename__ = "user_github_credential"
+
+    user_id = Column(String(36), ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    encrypted_token = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    user = relationship("User", back_populates="github_credential")
 
 
 class CodeUnit(Base):

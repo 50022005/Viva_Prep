@@ -44,6 +44,10 @@ class LoginRequest(BaseModel):
     password: str = Field(..., min_length=1, max_length=128)
 
 
+class GitHubTokenRequest(BaseModel):
+    token: str = Field(..., min_length=20, max_length=500)
+
+
 class UserResponse(BaseModel):
     id: str
     email: str

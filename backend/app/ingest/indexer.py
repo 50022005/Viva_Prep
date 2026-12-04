@@ -10,8 +10,9 @@ from app.ingest.callgraph import build_call_graph
 from app.ingest.github import clone_or_fetch_repo, collect_python_files
 from app.ingest.parser import ParsedUnit, parse_python_file
 from app.ingest.report import parse_pdf_report
-from app.models import CodeUnit, Edge, Project, ReportChunk
+from app.models import CodeUnit, Edge, Project, ReportChunk, UserGitHubCredential
 from app.retrieval.embed import get_embedding_service, prepare_unit_embedding_text
+from app.security import decrypt_github_token
 
 logger = logging.getLogger("vivaprep.ingest.indexer")
 
@@ -48,7 +49,15 @@ def run_project_indexing(
         db.commit()
 
         # Step 1: Fetch repository
-        repo_dir, resolved_sha = clone_or_fetch_repo(repo_url, commit_sha=commit_sha)
+        github_token = None
+        credential = (
+            db.query(UserGitHubCredential).filter(UserGitHubCredential.user_id == project.owner_id).first()
+            if project.owner_id
+            else None
+        )
+        if credential:
+            github_token = decrypt_github_token(credential.encrypted_token)
+        repo_dir, resolved_sha = clone_or_fetch_repo(repo_url, commit_sha=commit_sha, github_token=github_token)
         project.commit_sha = resolved_sha
         project.repository_path = str(repo_dir)
         db.commit()

@@ -13,9 +13,9 @@ from app.ingest.claim_extraction import extract_project_claims
 from app.ingest.conflicts import verify_claims
 from app.ingest.github import clone_or_fetch_repo
 from app.ingest.indexer import run_project_indexing
-from app.models import Project, ReportChunk, ReportClaim, User
+from app.models import Project, ReportChunk, ReportClaim, User, UserGitHubCredential
 from app.schemas import ProjectResponse
-from app.security import get_current_user
+from app.security import decrypt_github_token, get_current_user
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -109,7 +109,10 @@ def check_report_conflicts(
         temporary_checkout = tempfile.mkdtemp(prefix="vivaprep_claim_check_")
         try:
             repo_path, _ = clone_or_fetch_repo(
-                project.repo_url, commit_sha=project.commit_sha, dest_dir=temporary_checkout
+                project.repo_url,
+                commit_sha=project.commit_sha,
+                dest_dir=temporary_checkout,
+                github_token=_github_token_for_user(db, current_user.id),
             )
         except Exception as exc:
             shutil.rmtree(temporary_checkout, ignore_errors=True)
@@ -122,6 +125,11 @@ def check_report_conflicts(
         if temporary_checkout:
             shutil.rmtree(temporary_checkout, ignore_errors=True)
     return {"project_id": project.id, "commit_sha": project.commit_sha, "claims": results}
+
+
+def _github_token_for_user(db: Session, user_id: str) -> Optional[str]:
+    credential = db.query(UserGitHubCredential).filter(UserGitHubCredential.user_id == user_id).first()
+    return decrypt_github_token(credential.encrypted_token) if credential else None
 
 
 @router.post("", response_model=ProjectResponse)

@@ -9,7 +9,7 @@ This build pass prepared deployment, security scanning, bounded input handling, 
 | Phase | Status | Evidence / remaining gate |
 |---|---|---|
 | 0. Assignment 3 gaps | Partial | Fixed Compose's call to nonexistent Alembic config. Base and production Compose configs validate with deployment variables. Frontend build, ESLint, and TypeScript checks pass using temporary Node 20.20.2. The backend lock had Python 3.12-only NumPy/NetworkX pins and an editable package entry that broke Docker installation; those were corrected. TestClient-backed API requests still stall in this host. Docker daemon is inaccessible. |
-| 1. Hardening/engineering | Partial | CORS allow-list, report bounds/type checks, GitHub URL restriction in production, model timeouts, trace/session fields, observability API/page, multi-stage non-root images, CI gitleaks action, GHCR publishing, signed bearer auth, ownership checks, deletion, protected feedback review queue, smaller-model/template fallback, and assessment needs-review state added. Focused feature tests pass. Encrypted token storage, frontend automated tests, provider deploy command, and full-history secret scan remain open. |
+| 1. Hardening/engineering | Partial | CORS allow-list, report bounds/type checks, GitHub URL restriction in production, model timeouts, trace/session fields, observability API/page, multi-stage non-root images, CI gitleaks action, GHCR publishing, signed bearer auth, ownership checks, deletion, encrypted per-user GitHub tokens, protected feedback review queue, smaller-model/template fallback, and assessment needs-review state added. Focused feature tests pass. Frontend automated tests, provider deploy command, and full-history secret scan remain open. |
 | 2. Core product/F7 | Partial | LLM report-claim extraction, deterministic pinned-commit checks, persisted claims/evidence, project-page display, and contradicted-chunk filtering in question generation implemented. Focused tests pass. Still needs broad fixture coverage and supported-runtime full suite. Difficulty/focus already exists. |
 | 3. Explain/mutation | Not started | Explain mode, mutation operators, deterministic mutation answer key, browser flows and tests. |
 | 4. Mock viva/question bank/progress/plan/versions | Not started | All listed feature flows and API/UI tests. |
@@ -23,7 +23,7 @@ This build pass prepared deployment, security scanning, bounded input handling, 
 
 - Python 3.11.18 installed in `/tmp`; pinned backend lock installs after changing `networkx` to 3.6.1, `numpy` to 2.4.6, and removing its unnecessary `-e .` self-install entry.
 - Ruff check/format, Python compileall, fresh SQLite schema initialization, Compose config validation, smoke-script CLI, and `git diff --check` pass.
-- Focused F7, review queue, fallback, and needs-review tests pass. A broad Python 3.11 non-HTTP subset is being rerun after the latest changes.
+- Focused F7, review queue, fallback, needs-review, Fernet encryption, and Git clone secret-redaction tests pass. Python 3.11 frontend/backend non-HTTP checks pass (34 broad tests earlier; 19 focused in the latest token/fallback pass).
 - TestClient-backed API cases still hang in this host, including `/health`; a faulthandler trace showed the stall inside Starlette's in-process request transport. A full API suite result is not claimed.
 - Frontend production build, ESLint, and TypeScript checks pass on Node 20.20.2.
 - Frontend: `npm ci`, `npm run build`, `npm run lint` (`eslint .`), and `npx tsc --noEmit` passed. Next.js was updated to 15.5.29 and a PostCSS override added; npm install reported zero vulnerabilities.
@@ -37,8 +37,7 @@ This build pass prepared deployment, security scanning, bounded input handling, 
 ## Next steps
 
 1. Resolve the host's in-process ASGI test stall or run the complete API suite in CI; verify auth and isolation there.
-2. Add encrypted read-only GitHub token storage and use it only in repository clones.
-3. Implement missing P1 explain/mutation, mock viva/question bank/progress/revision plan/version comparison features and functional cases.
-4. Build/start Compose, run the full checks, and resolve all failures.
-5. Have two independent raters complete the blind rating sheets, obtain supervisor decisions, then run required held-out evaluations and at least 200 production-like requests.
-6. Deploy with human credentials, fetch `docs/openapi.json`, and run the authenticated public smoke flow.
+2. Implement missing P1 explain/mutation, mock viva/question bank/progress/revision plan/version comparison features and functional cases.
+3. Build/start Compose, run the full checks, and resolve all failures.
+4. Have two independent raters complete the blind rating sheets, obtain supervisor decisions, then run required held-out evaluations and at least 200 production-like requests.
+5. Deploy with human credentials, fetch `docs/openapi.json`, and run the authenticated public smoke flow.

@@ -8,6 +8,7 @@
 | `GROQ_API_KEY` | For live AI | Provider credential; never put it in source control |
 | `JWT_SECRET` | Yes | At least 32 random characters used to sign access tokens |
 | `ADMIN_TOKEN` | Yes | Long random token for observability and feedback review administration |
+| `GITHUB_TOKEN_ENCRYPTION_KEY` | For private repos | Fernet key used to encrypt per-user GitHub tokens at rest; generate with `python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'` |
 | `LLM_MODEL` / `LLM_MODEL_SMALL` | No | Primary and comparison model IDs |
 | `CORS_ORIGINS` | Yes | Comma-separated exact HTTPS frontend origins |
 | `NEXT_PUBLIC_API_URL` | Yes | Public HTTPS backend URL for frontend build/runtime |
@@ -20,7 +21,8 @@
 3. Deploy `frontend/` to Vercel using `deploy/vercel.json`; set `NEXT_PUBLIC_API_URL` to the backend HTTPS origin and rebuild.
 4. Set the backend CORS allow-list to the exact Vercel origin. Do not use `*` in production.
 5. Configure GitHub secrets for any provider deployment automation. GHCR publishing uses the repository `GITHUB_TOKEN`; provider-specific project IDs and tokens are still human setup.
-6. Point `VIVAPREP_SMOKE_REPO_URL` at a small public Python repository (or use `--repo-url`) and run `python scripts/smoke_deployed.py https://<backend-host>`. The smoke creates a random disposable account, indexes the repository, creates a one-question session, submits one answer, and deletes the project. The disposable account remains in the database and can be removed by the operator after the run.
+6. For private repository support, set `GITHUB_TOKEN_ENCRYPTION_KEY` to a securely backed-up Fernet key. Users must supply a fine-grained GitHub token limited to the repository with Contents permission set to Read-only; tokens are encrypted in the database and never returned by the API.
+7. Point `VIVAPREP_SMOKE_REPO_URL` at a small public Python repository (or use `--repo-url`) and run `python scripts/smoke_deployed.py https://<backend-host>`. The smoke creates a random disposable account, indexes the repository, creates a one-question session, submits one answer, and deletes the project. The disposable account remains in the database and can be removed by the operator after the run.
 
 ## HTTPS, CORS, backup and restore
 
