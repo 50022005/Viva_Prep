@@ -8,7 +8,7 @@ This build pass prepared deployment, security scanning, bounded input handling, 
 
 | Phase | Status | Evidence / remaining gate |
 |---|---|---|
-| 0. Assignment 3 gaps | Partial | Fixed Compose's call to nonexistent Alembic config. `docker compose config -q` passed. 28 backend tests passed; the five TestClient-based tests hang with this host's Python 3.14 runtime (the configured CI target is Python 3.11). Docker daemon is inaccessible. |
+| 0. Assignment 3 gaps | Partial | Fixed Compose's call to nonexistent Alembic config. Compose config passes. Frontend build, ESLint, and TypeScript checks pass using temporary Node 20.20.2. 28 backend tests passed; five TestClient-based tests hang with this host's Python 3.14 runtime (CI targets Python 3.11). Docker daemon is inaccessible. |
 | 1. Hardening/engineering | Partial | CORS allow-list, report bounds/type checks, GitHub URL restriction in production, model timeouts, trace/session fields, observability API/page, multi-stage non-root images, CI gitleaks action, GHCR publishing added. Auth/isolation/delete, encrypted token storage, review queue, complete fallback, frontend tests, and provider deploy command remain open. Full-history secret scan not run locally. |
 | 2. Core product/F7 | Partial | Deterministic typed claim checks and endpoint added, with planted-conflict unit tests. LLM claim extraction, persisted conflict results, UI display, and excluding contradicted claims from question generation remain open. Difficulty/focus already exists. |
 | 3. Explain/mutation | Not started | Explain mode, mutation operators, deterministic mutation answer key, browser flows and tests. |
@@ -28,7 +28,8 @@ This build pass prepared deployment, security scanning, bounded input handling, 
 - `python3 -m pytest backend/tests -q`: could not collect; `ModuleNotFoundError: fastapi`.
 - Ruff check/format on the backend: passed after mechanically fixing pre-existing import-order violations.
 - `python3 -m pytest backend/tests -q`: not completed because Starlette `TestClient` hangs on the host's Python 3.14 runtime; a non-TestClient subset passed (28 passed, 5 deselected).
-- Frontend build/lint and Docker image builds: unavailable because Node/npm is absent and Docker daemon access is denied.
+- Frontend: `npm ci`, `npm run build`, `npm run lint` (`eslint .`), and `npx tsc --noEmit` passed. Next.js was updated to 15.5.29 and a PostCSS override added; npm install reported zero vulnerabilities.
+- Docker image builds: unavailable because Docker daemon access is denied.
 - Full-history secret scan: not run locally because Gitleaks is absent; CI action and hook are configured.
 
 ## Results caution

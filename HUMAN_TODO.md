@@ -39,7 +39,8 @@ As mandated by Section 14 of the brief, the following tasks require human interv
 - [ ] Complete F7 model claim extraction, saved conflict results, visible conflict UI, and question-generation exclusion tests.
 - [ ] Add `review_queue`, student feedback flag action, and admin review page; finish fallback chain and needs-review state.
 - [ ] Complete explain/mutation questions, mock viva, question bank, progress/revision plan/version comparison, JS/TS decision, and functional test runner.
-- [ ] Build and start both production containers from Compose, run frontend build/lint, backend tests and secret scans after installing project dependencies.
+- [x] Install Node 20.20.2 in `/tmp` and run the frontend production build, ESLint, and TypeScript check. These passed; Next.js was updated to 15.5.29 and the npm install reported zero vulnerabilities.
+- [ ] Build and start both production containers from Compose, rerun the full API suite on Python 3.11, and run the full-history secret scan after installing Gitleaks.
 
 ## 6. Course Submissions & Defense Prep
 - [ ] Obtain supervisor approval email for scope and approach.

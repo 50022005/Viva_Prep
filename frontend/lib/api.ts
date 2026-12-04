@@ -1,0 +1,151 @@
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
+
+export interface ProjectData {
+  id: string;
+  name: string;
+  repo_url: string;
+  commit_sha: string;
+  report_filename: string | null;
+  status: "pending" | "ingesting" | "ready" | "failed";
+  created_at: string;
+  code_units_count: number;
+  edges_count: number;
+  report_chunks_count: number;
+}
+
+export interface EvidenceData {
+  unit_id: string;
+  file_path: string;
+  qualified_name: string;
+  start_line: number;
+  end_line: number;
+  source_snippet: string;
+  commit_sha: string;
+  reference_string: string;
+}
+
+export interface QuestionData {
+  id: string;
+  session_id: string;
+  category: string;
+  difficulty: string;
+  text: string;
+  evidence_units: EvidenceData[];
+  key_points: Array<{ id?: string; statement: string }>;
+}
+
+export interface SessionData {
+  id: string;
+  project_id: string;
+  difficulty: string;
+  focus_categories: string[];
+  max_questions: number;
+  status: string;
+  created_at: string;
+  current_question: QuestionData | null;
+}
+
+export interface KeyPointMarkData {
+  id?: string;
+  status: string;
+  quote_from_answer?: string | null;
+  evidence_ref?: string | null;
+}
+
+export interface TurnData {
+  turn_id: string;
+  session_id: string;
+  question_id: string;
+  score: number;
+  model_outcome: string;
+  rule_outcome: string;
+  key_point_marks: KeyPointMarkData[];
+  feedback: { summary?: string; missed_aspects?: string[]; [key: string]: unknown };
+  next_question: QuestionData | null;
+  session_completed: boolean;
+}
+
+export interface SessionReportData {
+  session_id: string;
+  project_id: string;
+  overall_score: number;
+  category_scores: Record<string, number>;
+  difficulty_scores: Record<string, number>;
+  missed_key_points: Array<{
+    turn_id: string;
+    question_text: string;
+    key_point_id: string | null;
+    statement: string;
+    status: string;
+    evidence_ref: string | null;
+  }>;
+  revision_topics: Array<{
+    unit_id: string;
+    name: string;
+    qualified_name: string;
+    file_path: string;
+    reference: string;
+    average_score: number;
+    recommendation: string;
+  }>;
+  summary: string;
+}
+
+export interface SessionCreateData {
+  project_id: string;
+  difficulty: string;
+  focus_categories: string[];
+  max_questions: number;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: {
+      ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...init?.headers,
+    },
+  });
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`;
+    try {
+      const body = await response.json();
+      message = typeof body.detail === "string" ? body.detail : message;
+    } catch {
+      // Keep the status message when the response is not JSON.
+    }
+    throw new Error(message);
+  }
+  return response.json() as Promise<T>;
+}
+
+export function createProject(form: FormData): Promise<ProjectData> {
+  return request<ProjectData>("/projects", { method: "POST", body: form });
+}
+
+export function getProject(projectId: string): Promise<ProjectData> {
+  return request<ProjectData>(`/projects/${encodeURIComponent(projectId)}`);
+}
+
+export function createSession(payload: SessionCreateData): Promise<SessionData> {
+  return request<SessionData>("/sessions", { method: "POST", body: JSON.stringify(payload) });
+}
+
+export function getSession(sessionId: string): Promise<SessionData> {
+  return request<SessionData>(`/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+export function submitAnswer(sessionId: string, answerText: string): Promise<TurnData> {
+  return request<TurnData>(`/sessions/${encodeURIComponent(sessionId)}/answer`, {
+    method: "POST",
+    body: JSON.stringify({ answer_text: answerText }),
+  });
+}
+
+export function getSessionReport(sessionId: string): Promise<SessionReportData> {
+  return request<SessionReportData>(`/sessions/${encodeURIComponent(sessionId)}/report`);
+}
+
+export function getResultsSummary(): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>("/results/summary");
+}
