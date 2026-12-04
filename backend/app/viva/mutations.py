@@ -10,14 +10,15 @@ class Mutation:
 
 
 def _offset(source: str, line: int, column: int) -> int:
-    lines = source.splitlines(keepends=True)
+    lines = source.encode("utf-8").splitlines(keepends=True)
     return sum(len(item) for item in lines[: line - 1]) + column
 
 
 def _replace_span(source: str, node: ast.AST, replacement: str) -> str:
     start = _offset(source, node.lineno, node.col_offset)
     end = _offset(source, node.end_lineno, node.end_col_offset)
-    return source[:start] + replacement + source[end:]
+    encoded = source.encode("utf-8")
+    return (encoded[:start] + replacement.encode("utf-8") + encoded[end:]).decode("utf-8")
 
 
 def mutate_function(source: str) -> Mutation | None:
@@ -41,7 +42,7 @@ def mutate_function(source: str) -> Mutation | None:
                         if token:
                             mutated = segment.replace(token, token_map[token], 1)
                             return Mutation(
-                                source.replace(segment, mutated, 1),
+                                _replace_span(source, node, mutated),
                                 "comparison_operator",
                                 f"Changed comparison operator `{token}` to `{token_map[token]}`.",
                             )
@@ -69,8 +70,9 @@ def mutate_function(source: str) -> Mutation | None:
                 _offset(source, second.lineno, second.col_offset),
                 _offset(source, second.end_lineno, second.end_col_offset),
             )
-            text_a, text_b = source[start_a:end_a], source[start_b:end_b]
-            mutated = source[:start_a] + text_b + source[end_a:start_b] + text_a + source[end_b:]
+            encoded = source.encode("utf-8")
+            text_a, text_b = encoded[start_a:end_a], encoded[start_b:end_b]
+            mutated = (encoded[:start_a] + text_b + encoded[end_a:start_b] + text_a + encoded[end_b:]).decode("utf-8")
             return Mutation(mutated, "argument_order", "Swapped the first two positional arguments in a call.")
 
     # Remove a guard that immediately raises; only the in-memory snippet is changed.

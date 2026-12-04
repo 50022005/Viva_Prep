@@ -32,6 +32,7 @@ from app.models import (
 from app.schemas import ExplainSessionRequest, MutationAnswerRequest, ProjectResponse, ReindexRequest, SessionResponse
 from app.security import decrypt_github_token, get_current_user
 from app.viva.mutations import mutate_function
+from app.viva.question_gen import generate_fallback_template_question
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -153,6 +154,7 @@ def get_question_bank(
     project_id: str,
     missed: bool = False,
     category: Optional[str] = None,
+    unit_id: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -173,6 +175,8 @@ def get_question_bank(
         if missed and not is_missed:
             continue
         if category and question.category != category:
+            continue
+        if unit_id and question.topic_id != unit_id:
             continue
         output.append(
             {
@@ -441,6 +445,171 @@ def get_revision_plan(
         )
     plan.sort(key=lambda item: (-item["priority"], item["qualified_name"]))
     return {"project_id": project.id, "items": plan}
+
+
+@router.get("/{project_id}/compare/{base_project_id}")
+def compare_project_versions(
+    project_id: str,
+    base_project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    newer = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    older = db.query(Project).filter(Project.id == base_project_id, Project.owner_id == current_user.id).first()
+    if not newer or not older:
+        raise HTTPException(status_code=404, detail="Project version not found")
+    new_group = newer.version_group_id or newer.id
+    old_group = older.version_group_id or older.id
+    if new_group != old_group:
+        raise HTTPException(status_code=422, detail="Versions must belong to the same project history")
+
+    old_units = db.query(CodeUnit).filter(CodeUnit.project_id == older.id).all()
+    new_units = db.query(CodeUnit).filter(CodeUnit.project_id == newer.id).all()
+    old_by_name = {(unit.file_path, unit.qualified_name): unit for unit in old_units}
+    new_by_name = {(unit.file_path, unit.qualified_name): unit for unit in new_units}
+    changes = []
+    changed_old_ids: set[str] = set()
+    for key in sorted(old_by_name.keys() | new_by_name.keys()):
+        old_unit, new_unit = old_by_name.get(key), new_by_name.get(key)
+        if old_unit and new_unit and old_unit.source == new_unit.source:
+            continue
+        state = "added" if old_unit is None else "removed" if new_unit is None else "changed"
+        changes.append(
+            {
+                "status": state,
+                "file_path": key[0],
+                "qualified_name": key[1],
+                "old_unit_id": old_unit.id if old_unit else None,
+                "new_unit_id": new_unit.id if new_unit else None,
+            }
+        )
+        if old_unit:
+            changed_old_ids.add(old_unit.id)
+
+    past_questions = (
+        db.query(Question)
+        .join(SessionModel, Question.session_id == SessionModel.id)
+        .filter(SessionModel.project_id == older.id, Question.topic_id.in_(changed_old_ids))
+        .all()
+        if changed_old_ids
+        else []
+    )
+
+    def category_scores(version_id: str) -> dict[str, float]:
+        rows = (
+            db.query(Question.category, Turn.score)
+            .join(SessionModel, Question.session_id == SessionModel.id)
+            .join(Turn, Turn.question_id == Question.id)
+            .filter(SessionModel.project_id == version_id, Turn.score.isnot(None))
+            .all()
+        )
+        buckets: dict[str, list[float]] = {}
+        for category, score in rows:
+            buckets.setdefault(category, []).append(float(score))
+        return {category: round(sum(scores) / len(scores), 4) for category, scores in buckets.items()}
+
+    old_scores, new_scores = category_scores(older.id), category_scores(newer.id)
+    return {
+        "base": {"project_id": older.id, "commit_sha": older.commit_sha},
+        "newer": {"project_id": newer.id, "commit_sha": newer.commit_sha},
+        "unit_changes": changes,
+        "affected_questions": [
+            {
+                "id": question.id,
+                "session_id": question.session_id,
+                "text": question.text,
+                "category": question.category,
+                "difficulty": question.difficulty,
+                "topic_id": question.topic_id,
+            }
+            for question in past_questions
+        ],
+        "category_score_changes": {
+            category: {
+                "base": old_scores.get(category),
+                "newer": new_scores.get(category),
+                "delta": round(new_scores[category] - old_scores[category], 4)
+                if category in new_scores and category in old_scores
+                else None,
+            }
+            for category in sorted(old_scores.keys() | new_scores.keys())
+        },
+    }
+
+
+@router.post("/{project_id}/reask/{old_question_id}", response_model=SessionResponse, status_code=201)
+def reask_changed_question(
+    project_id: str,
+    old_question_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    newer = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    old_question = db.query(Question).filter(Question.id == old_question_id).first()
+    older = (
+        db.query(Project)
+        .join(SessionModel, SessionModel.project_id == Project.id)
+        .join(Question, Question.session_id == SessionModel.id)
+        .filter(Question.id == old_question_id, Project.owner_id == current_user.id)
+        .first()
+    )
+    if not newer or not old_question or not older:
+        raise HTTPException(status_code=404, detail="Project version or question not found")
+    if (newer.version_group_id or newer.id) != (older.version_group_id or older.id):
+        raise HTTPException(status_code=422, detail="Question and target must belong to the same project history")
+    old_unit = db.query(CodeUnit).filter(CodeUnit.id == old_question.topic_id).first()
+    new_unit = (
+        db.query(CodeUnit)
+        .filter(
+            CodeUnit.project_id == newer.id,
+            CodeUnit.file_path == old_unit.file_path,
+            CodeUnit.qualified_name == old_unit.qualified_name,
+        )
+        .first()
+        if old_unit
+        else None
+    )
+    if not old_unit or not new_unit or old_unit.source == new_unit.source:
+        raise HTTPException(
+            status_code=409, detail="This question does not refer to a changed function in the newer version"
+        )
+    session = SessionModel(
+        project_id=newer.id,
+        difficulty=old_question.difficulty,
+        focus_categories=[old_question.category],
+        max_questions=1,
+        status="in_progress",
+    )
+    db.add(session)
+    db.flush()
+    candidate = generate_fallback_template_question(new_unit, old_question.category, old_question.difficulty)
+    question = Question(
+        session_id=session.id,
+        topic_id=new_unit.id,
+        category=old_question.category,
+        difficulty=old_question.difficulty,
+        text=candidate.question,
+        evidence_unit_ids=[new_unit.id],
+        report_chunk_ids=[],
+        key_points=candidate.key_points,
+        prompt_version="reask.v1",
+        model="deterministic",
+    )
+    db.add(question)
+    db.commit()
+    db.refresh(session)
+    from app.api.sessions import _build_question_response
+
+    return SessionResponse(
+        id=session.id,
+        project_id=session.project_id,
+        difficulty=session.difficulty,
+        focus_categories=session.focus_categories,
+        max_questions=session.max_questions,
+        status=session.status,
+        created_at=session.created_at,
+        current_question=_build_question_response(question, db),
+    )
 
 
 @router.post("", response_model=ProjectResponse)

@@ -223,7 +223,12 @@ def submit_answer(
         raise HTTPException(status_code=400, detail="Viva session is already completed.")
 
     # Find the current active question (latest without an answer turn)
-    active_q = db.query(Question).filter(Question.session_id == session_id).order_by(Question.created_at.desc()).first()
+    active_q = (
+        db.query(Question)
+        .filter(Question.session_id == session_id, ~Question.turns.any())
+        .order_by(Question.created_at.desc())
+        .first()
+    )
     if not active_q:
         raise HTTPException(status_code=400, detail="No active question found in session.")
 

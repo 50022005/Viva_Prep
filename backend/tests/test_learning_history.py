@@ -61,8 +61,10 @@ def test_question_bank_progress_and_revision_plan_are_derived_from_turns(db_sess
     )
     db_session.commit()
 
-    bank = get_question_bank(project.id, missed=False, category="debugging", db=db_session, current_user=test_user)
-    missed = get_question_bank(project.id, missed=True, db=db_session, current_user=test_user)
+    bank = get_question_bank(
+        project.id, missed=False, category="debugging", unit_id=unit.id, db=db_session, current_user=test_user
+    )
+    missed = get_question_bank(project.id, missed=True, unit_id=unit.id, db=db_session, current_user=test_user)
     progress = get_project_progress(project.id, db_session, test_user)
     plan = get_revision_plan(project.id, db_session, test_user)
 

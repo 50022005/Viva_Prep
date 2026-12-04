@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { analyzeReport, answerMutationChallenge, createExplainSession, createMutationChallenge, createSession, getProject, getProjectProgress, getProjectQuestionBank, getProjectUnits, getProjectVersions, getReportClaims, getRevisionPlan, CodeUnitOptionData, MutationChallengeData, ProjectData, ProjectQuestionData, ProjectVersionData, ProgressData, RevisionPlanItemData, reindexProject, ReportClaimData } from "../../../lib/api";
+import { analyzeReport, answerMutationChallenge, compareProjectVersions, createExplainSession, createMutationChallenge, createSession, getProject, getProjectProgress, getProjectQuestionBank, getProjectUnits, getProjectVersions, getReportClaims, getRevisionPlan, reaskChangedQuestion, CodeUnitOptionData, MutationChallengeData, ProjectData, ProjectQuestionData, ProjectVersionData, ProgressData, RevisionPlanItemData, reindexProject, ReportClaimData, VersionComparisonData } from "../../../lib/api";
 
 const CATEGORIES = [
   { id: "code_understanding", label: "Code Understanding" },
@@ -35,6 +35,8 @@ export default function ProjectSetupPage() {
   const [reindexing, setReindexing] = useState(false);
   const [bank, setBank] = useState<ProjectQuestionData[]>([]);
   const [missedOnly, setMissedOnly] = useState(false);
+  const [bankCategory, setBankCategory] = useState("");
+  const [bankUnit, setBankUnit] = useState("");
   const [progress, setProgress] = useState<ProgressData | null>(null);
   const [revisionPlan, setRevisionPlan] = useState<RevisionPlanItemData[]>([]);
   const [units, setUnits] = useState<CodeUnitOptionData[]>([]);
@@ -43,6 +45,9 @@ export default function ProjectSetupPage() {
   const [mutation, setMutation] = useState<MutationChallengeData | null>(null);
   const [mutationResult, setMutationResult] = useState<{ correct: boolean; explanation: string; reference: string | null } | null>(null);
   const [mutationStarting, setMutationStarting] = useState(false);
+  const [comparisonBaseId, setComparisonBaseId] = useState("");
+  const [comparison, setComparison] = useState<VersionComparisonData | null>(null);
+  const [comparing, setComparing] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -51,6 +56,7 @@ export default function ProjectSetupPage() {
         setProject(data);
         const versionData = await getProjectVersions(projectId);
         setVersions(versionData.versions);
+        setComparisonBaseId(versionData.versions.find((version) => version.id !== projectId)?.id ?? "");
         const [bankData, progressData, planData] = await Promise.all([
           getProjectQuestionBank(projectId), getProjectProgress(projectId), getRevisionPlan(projectId),
         ]);
@@ -106,10 +112,21 @@ export default function ProjectSetupPage() {
   async function handleMissedFilter(enabled: boolean) {
     setMissedOnly(enabled);
     try {
-      const result = await getProjectQuestionBank(projectId, enabled);
+      const result = await getProjectQuestionBank(projectId, enabled, bankCategory, bankUnit);
       setBank(result.questions);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not load question bank");
+    }
+  }
+
+  async function handleQuestionFilter(category: string, unitId: string) {
+    setBankCategory(category);
+    setBankUnit(unitId);
+    try {
+      const result = await getProjectQuestionBank(projectId, missedOnly, category, unitId);
+      setBank(result.questions);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not filter question bank");
     }
   }
 
@@ -146,6 +163,28 @@ export default function ProjectSetupPage() {
       setMutationResult(await answerMutationChallenge(projectId, mutation.id, answer));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not submit mutation answer");
+    }
+  }
+
+  async function handleCompareVersions() {
+    if (!comparisonBaseId) return;
+    setComparing(true);
+    setError(null);
+    try {
+      setComparison(await compareProjectVersions(projectId, comparisonBaseId));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not compare project versions");
+    } finally {
+      setComparing(false);
+    }
+  }
+
+  async function handleReask(questionId: string) {
+    try {
+      const session = await reaskChangedQuestion(projectId, questionId);
+      router.push(`/sessions/${session.id}`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not re-ask this question");
     }
   }
 
@@ -239,6 +278,29 @@ export default function ProjectSetupPage() {
         ))}</ul>}
       </section>
 
+      {versions.filter((version) => version.id !== projectId).length > 0 && <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <h2 className="text-lg font-bold text-slate-900">Compare with an earlier commit</h2>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <select value={comparisonBaseId} onChange={(event) => setComparisonBaseId(event.target.value)} className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            {versions.filter((version) => version.id !== projectId).map((version) => <option key={version.id} value={version.id}>{version.commit_sha} · {version.status}</option>)}
+          </select>
+          <button type="button" onClick={handleCompareVersions} disabled={comparing || project.status !== "ready"} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{comparing ? "Comparing…" : "Compare versions"}</button>
+        </div>
+        {comparison && <div className="space-y-4">
+          <div><h3 className="font-semibold text-slate-800">Code unit changes</h3>
+            {comparison.unit_changes.length ? <ul className="mt-2 space-y-1 text-sm">{comparison.unit_changes.map((change) => <li key={`${change.status}:${change.qualified_name}`}><span className="font-semibold capitalize">{change.status}</span> · {change.qualified_name} <span className="text-slate-500">{change.file_path}</span></li>)}</ul> : <p className="mt-1 text-sm text-slate-500">No code unit changes detected.</p>}
+          </div>
+          <div><h3 className="font-semibold text-slate-800">Category score change</h3>
+            {Object.entries(comparison.category_score_changes).length ? <ul className="mt-2 grid gap-2 sm:grid-cols-2">{Object.entries(comparison.category_score_changes).map(([category, scores]) => <li key={category} className="rounded-lg bg-slate-50 p-3 text-sm">{category.replaceAll("_", " ")}: {scores.base === null ? "—" : `${Math.round(scores.base * 100)}%`} → {scores.newer === null ? "—" : `${Math.round(scores.newer * 100)}%`}</li>)}</ul> : <p className="text-sm text-slate-500">No answered questions in both versions yet.</p>}
+          </div>
+          <div><h3 className="font-semibold text-slate-800">Questions attached to changed functions</h3>
+            {comparison.affected_questions.length ? <ul className="space-y-2">{comparison.affected_questions.map((question) => <li key={question.id} className="rounded-lg border border-slate-200 p-3 text-sm">
+              <p>{question.text}</p><button type="button" onClick={() => handleReask(question.id)} className="mt-2 text-xs font-semibold text-indigo-700 underline">Re-ask using this commit</button>
+            </li>)}</ul> : <p className="text-sm text-slate-500">No past questions refer to changed functions.</p>}
+          </div>
+        </div>}
+      </section>}
+
       <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
         <h2 className="text-lg font-bold text-slate-900">Progress and revision</h2>
         <p className="text-sm text-slate-600">{progress?.answered_count ?? 0} answers recorded</p>
@@ -257,8 +319,17 @@ export default function ProjectSetupPage() {
         <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-slate-900">Question bank</h2>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={missedOnly} onChange={(event) => handleMissedFilter(event.target.checked)} /> Missed only</label>
         </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <select aria-label="Filter questions by category" value={bankCategory} onChange={(event) => handleQuestionFilter(event.target.value, bankUnit)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <option value="">All categories</option>{CATEGORIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+          <select aria-label="Filter questions by function" value={bankUnit} onChange={(event) => handleQuestionFilter(bankCategory, event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <option value="">All functions</option>{units.map((unit) => <option key={unit.id} value={unit.id}>{unit.qualified_name}</option>)}
+          </select>
+        </div>
         {bank.length ? <ul className="space-y-3">{bank.map((question) => <li key={question.id} className="rounded-lg border border-slate-200 p-3">
           <p className="text-sm font-medium">{question.text}</p><p className="mt-1 text-xs text-slate-500">{question.category.replaceAll("_", " ")} · {question.difficulty}{question.score !== null ? ` · score ${Math.round(question.score * 100)}%` : " · unanswered"}</p>
+          {question.evidence_unit_ids.length > 0 && <p className="mt-1 text-xs text-slate-500">Evidence: {question.evidence_unit_ids.map((id) => { const unit = units.find((item) => item.id === id); return unit ? `${unit.file_path}:${unit.start_line}-${unit.end_line} @ ${project.commit_sha.slice(0, 7)}` : null; }).filter(Boolean).join(" · ")}</p>}
           <a className="mt-2 inline-block text-xs font-semibold text-indigo-700 hover:underline" href={`/sessions/${question.session_id}`}>Open session</a>
         </li>)}</ul> : <p className="text-sm text-slate-500">No matching questions yet.</p>}
       </section>

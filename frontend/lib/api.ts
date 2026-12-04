@@ -80,6 +80,14 @@ export interface MutationChallengeData {
   options: string[];
 }
 
+export interface VersionComparisonData {
+  base: { project_id: string; commit_sha: string };
+  newer: { project_id: string; commit_sha: string };
+  unit_changes: Array<{ status: string; file_path: string; qualified_name: string; old_unit_id: string | null; new_unit_id: string | null }>;
+  affected_questions: Array<{ id: string; session_id: string; text: string; category: string; difficulty: string; topic_id: string }>;
+  category_score_changes: Record<string, { base: number | null; newer: number | null; delta: number | null }>;
+}
+
 export interface AuthUserData {
   id: string;
   email: string;
@@ -264,8 +272,12 @@ export function reindexProject(projectId: string, commitSha: string): Promise<Pr
   });
 }
 
-export function getProjectQuestionBank(projectId: string, missed = false): Promise<{ questions: ProjectQuestionData[] }> {
-  const query = missed ? "?missed=true" : "";
+export function getProjectQuestionBank(projectId: string, missed = false, category = "", unitId = ""): Promise<{ questions: ProjectQuestionData[] }> {
+  const params = new URLSearchParams();
+  if (missed) params.set("missed", "true");
+  if (category) params.set("category", category);
+  if (unitId) params.set("unit_id", unitId);
+  const query = params.size ? `?${params.toString()}` : "";
   return request(`/projects/${encodeURIComponent(projectId)}/question-bank${query}`);
 }
 
@@ -296,6 +308,14 @@ export function answerMutationChallenge(projectId: string, challengeId: string, 
   return request(`/projects/${encodeURIComponent(projectId)}/mutation/${encodeURIComponent(challengeId)}/answer`, {
     method: "POST", body: JSON.stringify({ answer }),
   });
+}
+
+export function compareProjectVersions(projectId: string, baseProjectId: string): Promise<VersionComparisonData> {
+  return request(`/projects/${encodeURIComponent(projectId)}/compare/${encodeURIComponent(baseProjectId)}`);
+}
+
+export function reaskChangedQuestion(projectId: string, questionId: string): Promise<SessionData> {
+  return request(`/projects/${encodeURIComponent(projectId)}/reask/${encodeURIComponent(questionId)}`, { method: "POST" });
 }
 
 export function getReportClaims(projectId: string): Promise<{ claims: ReportClaimData[] }> {

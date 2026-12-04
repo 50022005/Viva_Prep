@@ -27,6 +27,14 @@ def test_mutation_operators_only_change_the_returned_copy(source, expected_kind,
     assert source == original
 
 
+def test_mutation_offsets_handle_unicode_before_the_changed_expression():
+    source = "# café\ndef f():\n    return list(range(4))\n"
+    mutation = mutate_function(source)
+    assert mutation is not None
+    assert "range(5)" in mutation.source
+    assert "# café" in mutation.source
+
+
 def test_mutation_challenge_uses_deterministic_key_and_leaves_indexed_source_unchanged(db_session, test_user):
     project = Project(
         name="mutation-repo",
