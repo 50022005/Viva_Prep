@@ -1,7 +1,13 @@
+import sys
 from pathlib import Path
 
 import pytest
-from eval.scripts.run_functional import CASES_FILE, load_cases, parse_junit
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from eval.scripts.run_functional import CASES_FILE, load_cases, parse_junit  # noqa: E402
 
 
 def test_functional_manifest_references_existing_pytest_cases():
@@ -50,4 +56,4 @@ def test_junit_results_map_to_manifest_node_ids(tmp_path):
 
 
 def test_case_manifest_path_is_repository_scoped():
-    assert CASES_FILE.is_relative_to(Path(__file__).resolve().parents[2] / "tests" / "functional")
+    assert CASES_FILE.is_relative_to(ROOT / "tests" / "functional")
