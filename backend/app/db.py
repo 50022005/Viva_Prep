@@ -80,3 +80,19 @@ def init_db() -> None:
             logger.warning(f"Could not enable pgvector extension (might already exist or non-superuser): {e}")
 
     Base.metadata.create_all(bind=engine)
+    # Lightweight additive migration for installations created before call tracing.
+    # Keep this idempotent until the project adopts versioned Alembic migrations.
+    from sqlalchemy import inspect
+
+    columns = {column["name"] for column in inspect(engine).get_columns("llm_call")}
+    with engine.begin() as connection:
+        if "trace_id" not in columns:
+            connection.execute(text("ALTER TABLE llm_call ADD COLUMN trace_id VARCHAR(36)"))
+        if "session_id" not in columns:
+            connection.execute(text("ALTER TABLE llm_call ADD COLUMN session_id VARCHAR(36)"))
+        if "fallback" not in columns:
+            connection.execute(text("ALTER TABLE llm_call ADD COLUMN fallback INTEGER NOT NULL DEFAULT 0"))
+    project_columns = {column["name"] for column in inspect(engine).get_columns("project")}
+    if "repository_path" not in project_columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE project ADD COLUMN repository_path VARCHAR(2048)"))

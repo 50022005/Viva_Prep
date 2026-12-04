@@ -4,12 +4,13 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
 from app.llm.client import LLMClient
 from app.models import CodeUnit, Edge, Question, ReportChunk
 from app.retrieval import retrieve
 from app.viva.validators import QuestionCandidate, ValidationResult, validate_question
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 
 logger = logging.getLogger("vivaprep.viva.question_gen")
 

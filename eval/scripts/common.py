@@ -1,6 +1,7 @@
 import csv
 import json
 import os
+import subprocess
 import sys
 import uuid
 from pathlib import Path
@@ -22,13 +23,31 @@ from app.config import settings  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.ingest.indexer import run_project_indexing  # noqa: E402
 from app.models import CodeUnit, LLMCall, Project, Question, SessionModel  # noqa: E402
+from app.llm.registry import registry_snapshot  # noqa: E402
 
 Base.metadata.create_all(bind=engine)
 FIXTURE_REPO = BACKEND / "tests" / "fixtures" / "sample_repo"
 EVALUATION_ERRORS = (OSError, RuntimeError, ValueError, SQLAlchemyError)
 
 
+def run_metadata() -> Dict[str, Any]:
+    try:
+        commit_sha = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit_sha = "NOT AVAILABLE"
+    registry = registry_snapshot()
+    return {
+        "commit_sha": commit_sha,
+        "model_names": sorted({item["model"] for item in registry.values()}),
+        "prompt_versions": {name: item["prompt_version"] for name, item in registry.items()},
+    }
+
+
 def write_json(path: Path, payload: Dict[str, Any]) -> None:
+    payload = dict(payload)
+    payload.setdefault("run_metadata", run_metadata())
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -53,9 +72,10 @@ def read_jsonl(path: Path) -> List[Dict[str, Any]]:
 
 def write_jsonl(path: Path, rows: Iterable[Dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    metadata = run_metadata()
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(
-        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+        "".join(json.dumps({**row, "run_metadata": metadata}, ensure_ascii=False) + "\n" for row in rows),
         encoding="utf-8",
     )
     temporary.replace(path)

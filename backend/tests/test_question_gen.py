@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+
 from app.ingest.indexer import run_project_indexing
 from app.models import CodeUnit, Project, SessionModel
 from app.schemas import CategoryEnum

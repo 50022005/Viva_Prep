@@ -10,6 +10,12 @@ documentation, and candidate rating-sheet generation. AI tools did not create hu
 deploy the application, or independently verify live browser behavior. Numeric evaluation files were generated
 by scripts and are marked as fixture smoke tests or awaiting human labels where appropriate.
 
+In this Assignment 4 pass, a coding agent also added the initial typed report/code claim verifier, observability
+aggregation and UI, model-call tracing fields, input validation, deployment scaffolding, CI secret scanning,
+and status/evaluation documentation. These changes have not passed the backend/frontend runtime test gates
+in this environment because FastAPI and Node/npm are unavailable. The work is not evidence of human ratings,
+supervisor approval, deployment, or member contribution.
+
 Team contributions still to be verified and recorded:
 - Member 1: ingestion/retrieval review and a local test or code contribution.
 - Member 2: policy/scoring review and a local viva-session or test contribution.

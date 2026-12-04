@@ -5,10 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from sqlalchemy.orm import Session
+
 from app.llm.client import LLMClient
 from app.models import CodeUnit, Project, Question
 from app.schemas import RuleOutcomeEnum
-from sqlalchemy.orm import Session
 
 logger = logging.getLogger("vivaprep.viva.assess")
 

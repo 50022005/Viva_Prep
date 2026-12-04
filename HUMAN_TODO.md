@@ -6,6 +6,7 @@ As mandated by Section 14 of the brief, the following tasks require human interv
 - [x] Add `GROQ_API_KEY` to the ignored `.env`; a small live request verified it without exposing the key.
 - [x] Configure the primary and comparison Groq model IDs in defaults and `.env.example`.
 - [ ] (Optional) Provide `GITHUB_TOKEN` in `.env` to avoid public GitHub rate limits on large repos.
+- [ ] Set a strong `ADMIN_TOKEN` and exact production `CORS_ORIGINS` before exposing admin observability.
 - [ ] Check Groq quota in the console (RPM, TPM, RPD) and update local limits to match your tier. The comparison model returned HTTP 429 for output-token throughput; keep large comparisons paused until its limits/reset window are confirmed.
 
 ## 2. Evaluation Labeling & Human Rating
@@ -15,6 +16,9 @@ As mandated by Section 14 of the brief, the following tasks require human interv
 - [ ] **Follow-Up Quality Rating (`eval/datasets/followup_rating_sheet.csv`)**: Generate 50 adaptive follow-ups; two raters independently score relevance and progression (1-5).
 - [ ] **Failure Taxonomy (`eval/results/failures.csv`)**: Review system failures and assign categorized root causes (parsing, retrieval, question quality, classification, scoring, external service) with planned or applied fixes.
 - [ ] Review and pin 6-8 appropriately licensed public repositories by full commit SHA in `eval/repos.txt` before treating cross-repository metrics as a test benchmark.
+- [ ] Complete at least 100 examples/component where feasible (never below 50 with written justification); current sheets are not sufficient evidence of agreement.
+- [ ] Label 30+ human-written answers and collect two independent raters' labels before running agreement/scoring metrics.
+- [ ] Review at least 50 prompt-injection cases and 200 production-like requests at stated concurrency; current injection/performance outputs are smoke runs only.
 
 ## 3. Team Member Commits & Code Understanding
 - [ ] **Member 1 (Hashim)**: Review ingestion and retrieval code, run local tests, contribute commits (e.g., custom test cases, edge case handling in chunker or callgraph).
@@ -26,8 +30,18 @@ As mandated by Section 14 of the brief, the following tasks require human interv
 - [ ] Deploy backend + PostgreSQL (with pgvector) to Railway or VPS / Supabase.
 - [ ] Deploy frontend to Vercel.
 - [ ] Verify deployment environment variables and paste public live URL into `README.md`.
+- [ ] For CI deployment, set GitHub secrets `RAILWAY_TOKEN`, `RAILWAY_SERVICE_ID`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, plus repository variable `NEXT_PUBLIC_API_URL`.
+- [ ] Implement authentication and ownership isolation before public deployment; there is currently no registration endpoint and the smoke script will stop at that gate.
+- [ ] Run `python scripts/export_openapi.py https://<backend-host>` and commit the live API schema to `docs/openapi.json`.
 
-## 5. Course Submissions & Defense Prep
+## 5. Remaining engineering
+- [ ] Add registration/login, token validation, per-user project/session/result ownership, deletion cascade, encrypted read-only GitHub token storage, and cross-user denial tests.
+- [ ] Complete F7 model claim extraction, saved conflict results, visible conflict UI, and question-generation exclusion tests.
+- [ ] Add `review_queue`, student feedback flag action, and admin review page; finish fallback chain and needs-review state.
+- [ ] Complete explain/mutation questions, mock viva, question bank, progress/revision plan/version comparison, JS/TS decision, and functional test runner.
+- [ ] Build and start both production containers from Compose, run frontend build/lint, backend tests and secret scans after installing project dependencies.
+
+## 6. Course Submissions & Defense Prep
 - [ ] Obtain supervisor approval email for scope and approach.
 - [ ] Prepare viva defense slide deck based on `docs/RESULTS.md`.
 - [ ] Update `docs/AI_TOOL_DECLARATION.md` with team contributions.

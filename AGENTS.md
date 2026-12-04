@@ -36,7 +36,7 @@ vivaprep/
 ## 3. Commands to Run, Test, and Lint
 
 ### Backend
-- **Install dependencies**: `pip install -e backend` or `pip install -r backend/requirements.txt`
+- **Install dependencies**: `cd backend && pip install -r requirements.lock`
 - **Run dev server**: `python -m uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000 --reload`
 - **Run tests**: `pytest backend/tests -v`
 - **Lint & format check**: `ruff check backend` and `ruff format --check backend`

@@ -30,6 +30,7 @@ class Project(Base):
     commit_sha = Column(String(64), nullable=False)
     report_filename = Column(String(255), nullable=True)
     status = Column(String(50), nullable=False, default="pending")  # pending, ingesting, ready, failed
+    repository_path = Column(String(2048), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     # Relationships
@@ -173,6 +174,8 @@ class LLMCall(Base):
     __tablename__ = "llm_call"
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
+    trace_id = Column(String(36), nullable=True, index=True)
+    session_id = Column(String(36), nullable=True, index=True)
     purpose = Column(String(100), nullable=False)
     provider = Column(String(50), nullable=False)
     model = Column(String(100), nullable=False)
@@ -182,4 +185,5 @@ class LLMCall(Base):
     latency_ms = Column(Float, nullable=False, default=0.0)
     cost_usd = Column(Float, nullable=False, default=0.0)
     error = Column(Text, nullable=True)
+    fallback = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

@@ -2,16 +2,54 @@ import shutil
 import tempfile
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db import get_db
+from app.ingest.conflicts import verify_claims
+from app.ingest.github import clone_or_fetch_repo
 from app.ingest.indexer import run_project_indexing
 from app.models import Project
 from app.schemas import ProjectResponse
 
 router = APIRouter(prefix="/projects", tags=["projects"])
+
+
+@router.post("/{project_id}/conflicts")
+def check_report_conflicts(project_id: str, payload: dict, db: Session = Depends(get_db)):
+    """Verify extracted report claims against the project's pinned checkout."""
+    project = db.query(Project).filter(Project.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if project.status != "ready":
+        raise HTTPException(status_code=409, detail="Project indexing is not complete")
+    claims = payload.get("claims")
+    if not isinstance(claims, list) or len(claims) > 500 or any(not isinstance(item, dict) for item in claims):
+        raise HTTPException(status_code=422, detail="claims must be a list with at most 500 entries")
+    repo_path = (
+        Path(project.repository_path) if project.repository_path and Path(project.repository_path).is_dir() else None
+    )
+    temporary_checkout = None
+    if repo_path is None:
+        temporary_checkout = tempfile.mkdtemp(prefix="vivaprep_claim_check_")
+        try:
+            repo_path, _ = clone_or_fetch_repo(
+                project.repo_url, commit_sha=project.commit_sha, dest_dir=temporary_checkout
+            )
+        except Exception as exc:
+            shutil.rmtree(temporary_checkout, ignore_errors=True)
+            raise HTTPException(
+                status_code=502, detail="Could not retrieve the pinned repository for claim checking"
+            ) from exc
+    try:
+        results = verify_claims(repo_path, claims)
+    finally:
+        if temporary_checkout:
+            shutil.rmtree(temporary_checkout, ignore_errors=True)
+    return {"project_id": project.id, "commit_sha": project.commit_sha, "claims": results}
 
 
 @router.post("", response_model=ProjectResponse)
@@ -26,15 +64,27 @@ def create_project(
     Start ingestion for a project repository and optional PDF report.
     Executes parsing, graph building, and indexing in a background task.
     """
+    parsed_url = urlparse(repo_url)
+    local_fixture = Path(repo_url).is_dir() and settings.ENVIRONMENT != "production"
+    if not local_fixture and (
+        parsed_url.scheme != "https" or parsed_url.hostname not in {"github.com", "www.github.com"}
+    ):
+        raise HTTPException(status_code=422, detail="Repository must be a public HTTPS GitHub URL")
+
     report_filename = None
     report_saved_path = None
 
     if report and report.filename:
-        report_filename = report.filename
+        report_filename = Path(report.filename).name
+        content = report.file.read(settings.MAX_REPORT_SIZE_BYTES + 1)
+        if len(content) > settings.MAX_REPORT_SIZE_BYTES:
+            raise HTTPException(status_code=413, detail="Report exceeds the 10 MiB upload limit")
+        if not content.startswith(b"%PDF-"):
+            raise HTTPException(status_code=422, detail="Report must be a valid PDF file")
         temp_dir = Path(tempfile.mkdtemp(prefix="vivaprep_report_"))
-        report_saved_path = str(temp_dir / report.filename)
+        report_saved_path = str(temp_dir / report_filename)
         with open(report_saved_path, "wb") as buffer:
-            shutil.copyfileobj(report.file, buffer)
+            buffer.write(content)
 
     proj_name = repo_url.rstrip("/").split("/")[-1].replace(".git", "")
     project = Project(

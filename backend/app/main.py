@@ -1,7 +1,9 @@
+import hmac
 import logging
+import math
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -9,6 +11,8 @@ from sqlalchemy.orm import Session
 from app.api import projects, results, sessions
 from app.config import settings
 from app.db import get_db, init_db
+from app.llm.logging import current_session_id
+from app.models import LLMCall
 from app.schemas import HealthResponse
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -38,8 +42,8 @@ app = FastAPI(
 # CORS Middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=[origin.strip() for origin in settings.CORS_ORIGINS.split(",") if origin.strip()],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -48,6 +52,50 @@ app.add_middleware(
 app.include_router(projects.router)
 app.include_router(sessions.router)
 app.include_router(results.router)
+
+
+@app.middleware("http")
+async def attach_session_trace(request: Request, call_next):
+    parts = request.url.path.strip("/").split("/")
+    token = current_session_id.set(parts[1] if len(parts) > 1 and parts[0] == "sessions" else None)
+    try:
+        return await call_next(request)
+    finally:
+        current_session_id.reset(token)
+
+
+@app.get("/admin/observability", tags=["admin"])
+def observability_summary(db: Session = Depends(get_db), authorization: str = Header(default="")):
+    """Aggregate recorded model calls without exposing prompts, answers, or credentials."""
+    if not settings.ADMIN_TOKEN:
+        if settings.ENVIRONMENT == "production":
+            raise HTTPException(status_code=503, detail="Admin access is not configured")
+    elif not hmac.compare_digest(authorization, f"Bearer {settings.ADMIN_TOKEN}"):
+        raise HTTPException(status_code=401, detail="Admin authorization required")
+    groups = {}
+    for call in db.query(LLMCall).order_by(LLMCall.created_at.asc()).all():
+        groups.setdefault(call.purpose, []).append(call)
+
+    def percentile(values, p):
+        ordered = sorted(values)
+        return ordered[min(len(ordered) - 1, math.ceil(p * len(ordered)) - 1)]
+
+    return {
+        "purposes": {
+            purpose: {
+                "count": len(calls),
+                "median_latency_ms": percentile([c.latency_ms for c in calls], 0.5),
+                "p95_latency_ms": percentile([c.latency_ms for c in calls], 0.95),
+                "cost_usd": round(sum(c.cost_usd for c in calls), 6),
+                "error_rate": sum(bool(c.error) for c in calls) / len(calls),
+                "fallback_rate": sum(bool(c.fallback) for c in calls) / len(calls),
+                "models": sorted({c.model for c in calls}),
+                "prompt_versions": sorted({c.prompt_version for c in calls}),
+            }
+            for purpose, calls in groups.items()
+        },
+        "call_count": sum(len(calls) for calls in groups.values()),
+    }
 
 
 @app.get("/health", response_model=HealthResponse, tags=["system"])

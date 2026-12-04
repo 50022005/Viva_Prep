@@ -1,5 +1,6 @@
 import logging
 import uuid
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Optional
 
@@ -8,6 +9,7 @@ from app.db import SessionLocal
 from app.models import LLMCall
 
 logger = logging.getLogger("vivaprep.llm")
+current_session_id: ContextVar[Optional[str]] = ContextVar("vivaprep_session_id", default=None)
 
 
 def log_llm_call(
@@ -19,6 +21,9 @@ def log_llm_call(
     output_tokens: int,
     latency_ms: float,
     error: Optional[str] = None,
+    trace_id: Optional[str] = None,
+    session_id: Optional[str] = None,
+    fallback: bool = False,
     db_session=None,
 ) -> LLMCall:
     """
@@ -29,6 +34,8 @@ def log_llm_call(
 
     call_record = LLMCall(
         id=str(uuid.uuid4()),
+        trace_id=trace_id or str(uuid.uuid4()),
+        session_id=session_id or current_session_id.get(),
         purpose=purpose,
         provider=provider,
         model=model,
@@ -38,6 +45,7 @@ def log_llm_call(
         latency_ms=latency_ms,
         cost_usd=cost_usd,
         error=error[:1000] if error else None,
+        fallback=1 if fallback else 0,
         created_at=datetime.utcnow(),
     )
 

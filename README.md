@@ -25,6 +25,7 @@ DATABASE_URL=sqlite:///./vivaprep.db python -m uvicorn app.main:app --app-dir ba
 ## Tests
 
 ```bash
+cd backend && pip install -r requirements.lock && cd ..
 pytest backend/tests -v
 ruff check backend
 ruff format --check backend
@@ -51,9 +52,15 @@ missing. They never invent metrics. Human tasks are listed in `HUMAN_TODO.md`.
 See `.env.example` for Groq model, rate limit, database, embedding, cache, and optional GitHub settings.
 Never commit `.env` or API keys.
 
+Install Gitleaks and enable the staged secret hook with `git config core.hooksPath .githooks`.
+CI also scans repository history on pushes and pull requests.
+
 ## Current Status
 
-Phases 1-6 are implemented for local end-to-end use. The evaluation harness has fixture smoke results,
-but full cross-repository runs and human labels remain pending; deployment and walkthrough tasks are
-also outstanding. See [`docs/RESULTS.md`](./docs/RESULTS.md), [`PROGRESS.md`](./PROGRESS.md), and
-[`HUMAN_TODO.md`](./HUMAN_TODO.md) for measured status and remaining work.
+The Assignment 4 build is in progress. Existing Python ingestion, retrieval, adaptive viva, and evaluation
+flows are available locally. Authentication/isolation, several requested product features, full human-rated
+evaluation, and public deployment are not complete. The latest changes add initial report/code claim checks,
+model-call observability, stricter upload validation, production container/deploy scaffolding, and CI secret
+scanning. They have not yet passed the full runtime test/build gates because this environment lacks FastAPI
+and Node/npm. See [`docs/A4_PLAN.md`](./docs/A4_PLAN.md), [`docs/RESULTS.md`](./docs/RESULTS.md),
+[`PROGRESS.md`](./PROGRESS.md), and [`HUMAN_TODO.md`](./HUMAN_TODO.md) for verified status and open work.

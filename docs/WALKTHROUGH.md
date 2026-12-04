@@ -40,3 +40,18 @@ No AI text is used to decide those values.
 ## Frontend
 
 The Next.js pages cover ingestion, viva configuration, chat-style answers, evidence display, and report viewing.
+
+## Assignment 4 additions and limits
+
+`ingest/conflicts.py` performs deterministic checks over typed claims (file, symbol, dependency, endpoint) and
+`POST /projects/{id}/conflicts` runs them against the pinned checkout. The current route expects the claims to
+be supplied in the request; automated report-claim extraction, persistence, browser conflict display, and
+question suppression are still incomplete.
+
+Every logged model request receives a trace ID. Session requests attach a session ID through request context.
+`GET /admin/observability` and `/admin/observability` show aggregate latency, cost, error/fallback rates,
+models, and prompt versions; set `ADMIN_TOKEN` in production. This admin token is not user authentication.
+
+The container configuration is prepared for deployment, but account authentication and per-user isolation
+are not present. Public multi-user deployment, user creation, and the authenticated smoke flow must wait for
+that work. Full evaluation figures also await the independent human labels documented in `HUMAN_TODO.md`.

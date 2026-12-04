@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     ENVIRONMENT: str = "development"
+    CORS_ORIGINS: str = "http://localhost:3000"
+    ADMIN_TOKEN: str = ""
     PROJECT_NAME: str = "VivaPrep"
     VERSION: str = "0.1.0"
 
@@ -39,6 +41,7 @@ class Settings(BaseSettings):
     # Ingestion Limits
     MAX_REPO_FILES: int = 300
     MAX_FILE_SIZE_BYTES: int = 200 * 1024  # 200 KB
+    MAX_REPORT_SIZE_BYTES: int = 10 * 1024 * 1024
 
     # Groq model prices from https://console.groq.com/docs/models (checked 2026-11-22).
     # Stored in USD per 1,000,000 tokens

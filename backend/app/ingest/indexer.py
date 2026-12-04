@@ -50,6 +50,8 @@ def run_project_indexing(
         # Step 1: Fetch repository
         repo_dir, resolved_sha = clone_or_fetch_repo(repo_url, commit_sha=commit_sha)
         project.commit_sha = resolved_sha
+        project.repository_path = str(repo_dir)
+        db.commit()
 
         # Step 2: Collect & Parse Python files
         py_files = collect_python_files(repo_dir)

@@ -23,6 +23,9 @@ class EmbeddingService:
         self._init_model()
 
     def _init_model(self):
+        if settings.ENVIRONMENT in {"testing", "ci"}:
+            logger.info("Using deterministic hash embeddings in test/CI mode.")
+            return
         try:
             from fastembed import TextEmbedding
 

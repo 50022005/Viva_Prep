@@ -4,12 +4,14 @@ import logging
 import random
 import threading
 import time
+import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Type, TypeVar
 
+from pydantic import BaseModel, ValidationError
+
 from app.config import settings
 from app.llm.logging import log_llm_call
-from pydantic import BaseModel, ValidationError
 
 logger = logging.getLogger("vivaprep.llm")
 
@@ -139,12 +141,17 @@ class LLMClient:
             try:
                 from groq import Groq
 
-                self.client = Groq(api_key=self.api_key)
+                self.client = Groq(api_key=self.api_key, timeout=settings.GROQ_TIMEOUT_SECONDS, max_retries=0)
             except Exception:
                 try:
                     from openai import OpenAI
 
-                    self.client = OpenAI(api_key=self.api_key, base_url=settings.GROQ_BASE_URL)
+                    self.client = OpenAI(
+                        api_key=self.api_key,
+                        base_url=settings.GROQ_BASE_URL,
+                        timeout=settings.GROQ_TIMEOUT_SECONDS,
+                        max_retries=0,
+                    )
                 except Exception:
                     self.client = None
         else:
@@ -160,11 +167,13 @@ class LLMClient:
         json_mode: bool = False,
         tools: Optional[List[Dict[str, Any]]] = None,
         production: bool = True,
+        session_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Execute raw LLM chat completion with rate limiting, logging, and backoff.
         """
         active_model = model or self.model
+        trace_id = str(uuid.uuid4())
         params = {"temperature": temperature, "json_mode": json_mode, "tools": tools}
 
         # Check response cache if permitted (NEVER in production viva sessions)
@@ -176,7 +185,7 @@ class LLMClient:
 
         # Check if running mock mode (e.g. CI or unit tests without API key)
         if not self.api_key or self.api_key.startswith("mock_") or self.client is None:
-            return self._mock_call(messages, purpose, prompt_version, active_model, json_mode)
+            return self._mock_call(messages, purpose, prompt_version, active_model, json_mode, trace_id, session_id)
 
         max_retries = 3
         backoff = 2.0
@@ -215,6 +224,8 @@ class LLMClient:
                     input_tokens=in_tokens,
                     output_tokens=out_tokens,
                     latency_ms=latency_ms,
+                    trace_id=trace_id,
+                    session_id=session_id,
                 )
 
                 result = {
@@ -253,6 +264,8 @@ class LLMClient:
                     output_tokens=0,
                     latency_ms=latency_ms,
                     error=err_str,
+                    trace_id=trace_id,
+                    session_id=session_id,
                 )
 
                 # Check for 429 rate limit or retry-after
@@ -332,6 +345,8 @@ class LLMClient:
         prompt_version: str,
         model: str,
         json_mode: bool,
+        trace_id: Optional[str] = None,
+        session_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Hermetic deterministic mock response for testing/CI when GROQ_API_KEY is not set."""
         latency_ms = 12.0
@@ -343,6 +358,8 @@ class LLMClient:
             input_tokens=150,
             output_tokens=80,
             latency_ms=latency_ms,
+            trace_id=trace_id,
+            session_id=session_id,
         )
 
         # Context-aware mock payloads

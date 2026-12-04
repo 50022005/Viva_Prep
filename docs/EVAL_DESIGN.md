@@ -1,0 +1,9 @@
+# Evaluation Design and Current Limits
+
+The evaluation harness writes machine results under `eval/results/` and refuses human metrics when label fields are absent. The checked-in files demonstrate script plumbing and fixture behavior, not final held-out performance. Retrieval test coverage, independent question/follow-up/scoring labels, human-written answers, and human failure categorization are still missing. Therefore agreement, human scoring metrics, unsupported-claim ratings, and deployed-stack performance remain **NOT COMPUTED**.
+
+The present retrieval fixture has four queries from one sample repository. It compares naive, BM25, hybrid and hybrid-graph; its small size cannot establish a winner. The existing question run has 50 generated examples, but no human ratings and an automatically reported fallback rate of 0.8. The recorded 68 failures are unlabeled. The injection run contains one case, below the required 50. The performance run contains one session, below the required 200 requests and concurrency requirement. The model comparison failed with HTTP 429. These files must not be presented as rubric-complete results.
+
+For each stochastic comparison, collect at least three seeds/runs and report mean, standard deviation, and confidence intervals or a significance test when differences are small. Compare retrieval strategies, question context/tool approaches, scoring approaches, and both configured models. Use held-out repos pinned to full commit SHAs. Human label sheets must be independently completed and kept blind to system scores and the other rater. The planned corpus sizes and rating fields are documented in `eval/README.md` and `HUMAN_TODO.md`.
+
+JavaScript/TypeScript has no parser or benchmark corpus in the current product. If this feature is deferred, the team should obtain supervisor agreement and keep the limitation visible.

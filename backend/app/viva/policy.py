@@ -5,13 +5,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from sqlalchemy.orm import Session
+
 from app.llm.client import LLMClient
 from app.models import CodeUnit, Edge, Question, SessionModel, Turn
 from app.schemas import DifficultyEnum, RuleOutcomeEnum
 from app.viva.question_gen import generate_fallback_template_question, generate_viva_question
 from app.viva.topic_selector import select_next_topic
 from app.viva.validators import QuestionCandidate, validate_question
-from sqlalchemy.orm import Session
 
 logger = logging.getLogger("vivaprep.viva.policy")
 
