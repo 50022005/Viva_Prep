@@ -47,7 +47,7 @@ As mandated by Section 14 of the brief, the following tasks require human interv
 - [x] Install Node 20.20.2 in `/tmp` and run the frontend production build, ESLint, and TypeScript check. These passed; Next.js was updated to 15.5.29 and the npm install reported zero vulnerabilities.
 - [x] Build and start both production containers from Compose and rerun the local backend, functional, browser, frontend lint/type, and Ruff checks (68 backend tests and 13/13 functional cases passed).
 - [x] Execute the Gitleaks full-history scan (21 commits scanned, no leaks found). Re-run after future commits if repository history changes.
-- [ ] Verify the complete GitHub Actions workflow on the project branch; the latest remote run failed at Ruff on an older branch head. The current local full Ruff check passes, but the branch is 12 commits ahead of its remote and has additional uncommitted changes. Push only after review/authorization, then rerun CI.
+- [x] Verify the complete GitHub Actions workflow on the project branch. CI passed on commit `f8723e5` (run 47339825180), including tests, functional acceptance, frontend checks, Ruff, and the full-history secret scan.
 
 ## 6. Course Submissions & Defense Prep
 - [ ] Obtain supervisor approval email for scope and approach.

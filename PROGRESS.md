@@ -27,7 +27,7 @@ This build pass prepared deployment, security scanning, bounded input handling, 
 - Frontend ESLint and `tsc --noEmit` pass; Ruff check and formatting pass for changed Python files; `git diff --check` passes.
 - Production Compose images built; database, backend, and frontend reached healthy state. Live smoke returned HTTP 200 for `/health` with DB connected, HTTP 200 for the frontend, 401 for unauthenticated observability, and authorized observability metrics for the locally empty model-call table.
 - Gitleaks full-history scan: **21 commits scanned, no leaks found**. CI also retains its full-history scan action.
-- The latest remote CI run is for the older remote branch head and failed at Ruff; the complete local Ruff check now passes. The local branch is 12 commits ahead of its remote tracking branch, with additional uncommitted changes, so CI must be rerun after an authorized push.
+- Remote GitHub Actions passed on `feat/frontend` at commit `f8723e5` (run 47339825180), including Ruff, backend tests, frontend build/lint/type checks, functional acceptance, and full-history secret scan.
 - Score-only evaluation refreshes were performed without generating candidates or filling labels. `docs/RESULTS.md` was regenerated from evaluation result files. Benchmark caveats remain: existing retrieval/question/scoring/robustness/performance runs are smoke scale and human labels are still missing.
 
 ## Results caution
@@ -37,7 +37,7 @@ This build pass prepared deployment, security scanning, bounded input handling, 
 ## Next steps
 
 1. Obtain the original proposal criteria and supervisor feedback; map all criteria and record the JS/TS scope decision.
-2. Verify the complete CI workflow on the project’s GitHub branch; local tests and workflow configuration do not prove a remote run passed.
+2. Expand planted-conflict fixtures and integration coverage beyond the current deterministic fixture tests.
 3. Have two independent raters complete blind sheets, then run held-out evaluations, 50+ injection cases, and at least 200 production-like requests.
 4. Deploy with human credentials, fetch the live OpenAPI schema, and run the authenticated public smoke test.
 5. Finalize repository facts, AI declaration/inventory, team member contributions, and defense walkthrough.
