@@ -67,6 +67,10 @@ class ProjectCreate(BaseModel):
     commit_sha: Optional[str] = Field(None, description="Optional pinned commit SHA; resolves HEAD if omitted")
 
 
+class ReindexRequest(BaseModel):
+    commit_sha: str = Field(..., min_length=40, max_length=40, pattern="^[0-9a-fA-F]{40}$")
+
+
 class CodeUnitSummary(BaseModel):
     id: str
     file_path: str

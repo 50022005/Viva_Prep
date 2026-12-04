@@ -34,6 +34,7 @@ class Project(Base):
     repository_path = Column(String(2048), nullable=True)
     report_path = Column(String(2048), nullable=True)
     owner_id = Column(String(36), ForeignKey("user.id", ondelete="CASCADE"), nullable=True, index=True)
+    version_group_id = Column(String(36), nullable=True, index=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     # Relationships

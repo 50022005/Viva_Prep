@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { analyzeReport, createSession, getProject, getReportClaims, ProjectData, ReportClaimData } from "../../../lib/api";
+import { analyzeReport, createSession, getProject, getProjectVersions, getReportClaims, ProjectData, ProjectVersionData, reindexProject, ReportClaimData } from "../../../lib/api";
 
 const CATEGORIES = [
   { id: "code_understanding", label: "Code Understanding" },
@@ -29,12 +29,17 @@ export default function ProjectSetupPage() {
   const [maxQuestions, setMaxQuestions] = useState(6);
   const [claims, setClaims] = useState<ReportClaimData[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
+  const [versions, setVersions] = useState<ProjectVersionData[]>([]);
+  const [newCommit, setNewCommit] = useState("");
+  const [reindexing, setReindexing] = useState(false);
 
   useEffect(() => {
     async function load() {
       try {
         const data = await getProject(projectId);
         setProject(data);
+        const versionData = await getProjectVersions(projectId);
+        setVersions(versionData.versions);
         const savedClaims = await getReportClaims(projectId);
         setClaims(savedClaims.claims);
       } catch (err: any) {
@@ -62,6 +67,19 @@ export default function ProjectSetupPage() {
       setError(err instanceof Error ? err.message : "Report analysis failed");
     } finally {
       setAnalyzing(false);
+    }
+  }
+
+  async function handleReindex(e: React.FormEvent) {
+    e.preventDefault();
+    setReindexing(true);
+    setError(null);
+    try {
+      const version = await reindexProject(projectId, newCommit.trim());
+      router.push(`/projects/${version.id}`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not create project version");
+      setReindexing(false);
     }
   }
 
@@ -132,6 +150,27 @@ export default function ProjectSetupPage() {
           </div>
         </div>
       </div>
+
+      <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">Project versions</h2>
+          <p className="text-sm text-slate-500">Each version keeps its own code index and sessions stay attached to the commit they used.</p>
+        </div>
+        <form onSubmit={handleReindex} className="flex flex-col sm:flex-row gap-2">
+          <input aria-label="New commit SHA" value={newCommit} onChange={(event) => setNewCommit(event.target.value)}
+            pattern="[0-9a-fA-F]{40}" minLength={40} maxLength={40} required placeholder="40-character commit SHA"
+            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm" />
+          <button disabled={reindexing || project.status !== "ready"} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            {reindexing ? "Starting index…" : "Index this commit"}
+          </button>
+        </form>
+        {versions.length > 0 && <ul className="space-y-2 text-sm">{versions.map((version) => (
+          <li key={version.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3">
+            <a href={`/projects/${version.id}`} className="font-mono text-indigo-700 hover:underline">{version.commit_sha} · {version.status}</a>
+            <span className="text-xs text-slate-500">{new Date(version.created_at).toLocaleString()}</span>
+          </li>
+        ))}</ul>}
+      </section>
 
       {project.report_chunks_count > 0 && (
         <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">

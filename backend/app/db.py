@@ -98,6 +98,8 @@ def init_db() -> None:
             connection.execute(text("ALTER TABLE project ADD COLUMN report_path VARCHAR(2048)"))
         if "owner_id" not in project_columns:
             connection.execute(text("ALTER TABLE project ADD COLUMN owner_id VARCHAR(36)"))
+        if "version_group_id" not in project_columns:
+            connection.execute(text("ALTER TABLE project ADD COLUMN version_group_id VARCHAR(36)"))
     turn_columns = {column["name"] for column in inspect(engine).get_columns("turn")}
     if "needs_review" not in turn_columns:
         with engine.begin() as connection:

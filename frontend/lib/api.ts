@@ -25,6 +25,13 @@ export interface ReportClaimData {
   report_page: number | null;
 }
 
+export interface ProjectVersionData {
+  id: string;
+  commit_sha: string;
+  status: ProjectData["status"];
+  created_at: string;
+}
+
 export interface AuthUserData {
   id: string;
   email: string;
@@ -190,6 +197,17 @@ export function createProject(form: FormData): Promise<ProjectData> {
 
 export function getProject(projectId: string): Promise<ProjectData> {
   return request<ProjectData>(`/projects/${encodeURIComponent(projectId)}`);
+}
+
+export function getProjectVersions(projectId: string): Promise<{ versions: ProjectVersionData[] }> {
+  return request(`/projects/${encodeURIComponent(projectId)}/versions`);
+}
+
+export function reindexProject(projectId: string, commitSha: string): Promise<ProjectData> {
+  return request(`/projects/${encodeURIComponent(projectId)}/reindex`, {
+    method: "POST",
+    body: JSON.stringify({ commit_sha: commitSha }),
+  });
 }
 
 export function getReportClaims(projectId: string): Promise<{ claims: ReportClaimData[] }> {

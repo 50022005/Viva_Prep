@@ -14,7 +14,7 @@ from app.ingest.conflicts import verify_claims
 from app.ingest.github import clone_or_fetch_repo
 from app.ingest.indexer import run_project_indexing
 from app.models import Project, ReportChunk, ReportClaim, User, UserGitHubCredential
-from app.schemas import ProjectResponse
+from app.schemas import ProjectResponse, ReindexRequest
 from app.security import decrypt_github_token, get_current_user
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -226,6 +226,98 @@ def get_project(
         code_units_count=len(project.code_units),
         edges_count=len(project.edges),
         report_chunks_count=len(project.report_chunks),
+    )
+
+
+@router.get("/{project_id}/versions")
+def list_project_versions(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    group_id = project.version_group_id or project.id
+    versions = (
+        db.query(Project)
+        .filter(Project.owner_id == current_user.id)
+        .filter((Project.id == group_id) | (Project.version_group_id == group_id))
+        .order_by(Project.created_at.asc())
+        .all()
+    )
+    return {
+        "versions": [
+            {
+                "id": version.id,
+                "commit_sha": version.commit_sha,
+                "status": version.status,
+                "created_at": version.created_at,
+            }
+            for version in versions
+        ]
+    }
+
+
+@router.post("/{project_id}/reindex", response_model=ProjectResponse, status_code=202)
+def reindex_project(
+    project_id: str,
+    payload: ReindexRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    source = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not source:
+        raise HTTPException(status_code=404, detail="Project not found")
+    if source.status != "ready":
+        raise HTTPException(status_code=409, detail="Wait for indexing to finish before creating a new version")
+    commit_sha = payload.commit_sha.lower()
+    group_id = source.version_group_id or source.id
+    existing_version = (
+        db.query(Project)
+        .filter(Project.owner_id == current_user.id)
+        .filter((Project.id == group_id) | (Project.version_group_id == group_id))
+        .filter(Project.commit_sha == commit_sha)
+        .first()
+    )
+    if existing_version:
+        raise HTTPException(status_code=409, detail="This commit is already indexed")
+
+    copied_report_path = None
+    if source.report_path and Path(source.report_path).is_file():
+        report_dir = Path(tempfile.mkdtemp(prefix="vivaprep_report_"))
+        copied_report_path = str(report_dir / Path(source.report_path).name)
+        shutil.copy2(source.report_path, copied_report_path)
+
+    version = Project(
+        name=source.name,
+        repo_url=source.repo_url,
+        commit_sha=commit_sha,
+        report_filename=source.report_filename,
+        report_path=copied_report_path,
+        owner_id=current_user.id,
+        version_group_id=group_id,
+        status="pending",
+    )
+    db.add(version)
+    db.commit()
+    db.refresh(version)
+    background_tasks.add_task(
+        run_project_indexing,
+        project_id=version.id,
+        repo_url=version.repo_url,
+        commit_sha=commit_sha,
+        report_file_path=copied_report_path,
+    )
+    return ProjectResponse(
+        id=version.id,
+        name=version.name,
+        repo_url=version.repo_url,
+        commit_sha=version.commit_sha,
+        report_filename=version.report_filename,
+        status=version.status,
+        created_at=version.created_at,
     )
 
 
