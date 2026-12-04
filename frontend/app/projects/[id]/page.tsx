@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { analyzeReport, createExplainSession, createSession, getProject, getProjectProgress, getProjectQuestionBank, getProjectUnits, getProjectVersions, getReportClaims, getRevisionPlan, CodeUnitOptionData, ProjectData, ProjectQuestionData, ProjectVersionData, ProgressData, RevisionPlanItemData, reindexProject, ReportClaimData } from "../../../lib/api";
+import { analyzeReport, answerMutationChallenge, createExplainSession, createMutationChallenge, createSession, getProject, getProjectProgress, getProjectQuestionBank, getProjectUnits, getProjectVersions, getReportClaims, getRevisionPlan, CodeUnitOptionData, MutationChallengeData, ProjectData, ProjectQuestionData, ProjectVersionData, ProgressData, RevisionPlanItemData, reindexProject, ReportClaimData } from "../../../lib/api";
 
 const CATEGORIES = [
   { id: "code_understanding", label: "Code Understanding" },
@@ -39,6 +39,9 @@ export default function ProjectSetupPage() {
   const [units, setUnits] = useState<CodeUnitOptionData[]>([]);
   const [selectedUnit, setSelectedUnit] = useState("");
   const [explainStarting, setExplainStarting] = useState(false);
+  const [mutation, setMutation] = useState<MutationChallengeData | null>(null);
+  const [mutationResult, setMutationResult] = useState<{ correct: boolean; explanation: string; reference: string | null } | null>(null);
+  const [mutationStarting, setMutationStarting] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -119,6 +122,29 @@ export default function ProjectSetupPage() {
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Could not start explain mode");
       setExplainStarting(false);
+    }
+  }
+
+  async function handleCreateMutation() {
+    if (!selectedUnit) return;
+    setMutationStarting(true);
+    setMutationResult(null);
+    setError(null);
+    try {
+      setMutation(await createMutationChallenge(projectId, selectedUnit));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not create mutation challenge");
+    } finally {
+      setMutationStarting(false);
+    }
+  }
+
+  async function handleMutationAnswer(answer: string) {
+    if (!mutation) return;
+    try {
+      setMutationResult(await answerMutationChallenge(projectId, mutation.id, answer));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not submit mutation answer");
     }
   }
 
@@ -265,6 +291,19 @@ export default function ProjectSetupPage() {
           ) : <p className="text-sm text-slate-500">No analyzed claims yet. Analysis requires a readable report.</p>}
         </section>
       )}
+
+      <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-3">
+        <h2 className="text-lg font-bold text-slate-900">Mutation debugging</h2>
+        <p className="text-sm text-slate-500">A safe change is applied to a temporary copy of a function. Your indexed source stays unchanged.</p>
+        <button type="button" onClick={handleCreateMutation} disabled={!selectedUnit || mutationStarting || project.status !== "ready"} className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          {mutationStarting ? "Preparing…" : "Create mutation question"}
+        </button>
+        {mutation && <div className="space-y-3">
+          <p className="text-sm font-medium">{mutation.question} <span className="text-xs text-slate-500">({mutation.reference})</span></p>
+          <pre className="max-h-80 overflow-auto rounded-lg bg-slate-950 p-4 text-xs text-slate-100"><code>{mutation.mutated_source}</code></pre>
+          {!mutationResult ? <div className="flex flex-wrap gap-2">{mutation.options.map((option) => <button key={option} onClick={() => handleMutationAnswer(option)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs hover:bg-slate-50">{option.replaceAll("_", " ")}</button>)}</div> : <p className={`text-sm font-semibold ${mutationResult.correct ? "text-emerald-700" : "text-rose-700"}`}>{mutationResult.correct ? "Correct." : "Not quite."} {mutationResult.explanation} · {mutationResult.reference}</p>}
+        </div>}
+      </section>
 
       {/* Viva Configuration Form */}
       <section className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-3">

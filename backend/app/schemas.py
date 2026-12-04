@@ -76,6 +76,10 @@ class ExplainSessionRequest(BaseModel):
     difficulty: DifficultyEnum = DifficultyEnum.intermediate
 
 
+class MutationAnswerRequest(BaseModel):
+    answer: str = Field(..., min_length=1, max_length=32)
+
+
 class CodeUnitSummary(BaseModel):
     id: str
     file_path: str

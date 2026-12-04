@@ -71,6 +71,15 @@ export interface CodeUnitOptionData {
   end_line: number;
 }
 
+export interface MutationChallengeData {
+  id: string;
+  question: string;
+  file_path: string;
+  reference: string;
+  mutated_source: string;
+  options: string[];
+}
+
 export interface AuthUserData {
   id: string;
   email: string;
@@ -270,6 +279,16 @@ export function createExplainSession(projectId: string, unitId: string, difficul
   return request(`/projects/${encodeURIComponent(projectId)}/units/explain-session`, {
     method: "POST",
     body: JSON.stringify({ unit_id: unitId, difficulty }),
+  });
+}
+
+export function createMutationChallenge(projectId: string, unitId: string): Promise<MutationChallengeData> {
+  return request(`/projects/${encodeURIComponent(projectId)}/units/${encodeURIComponent(unitId)}/mutation`, { method: "POST" });
+}
+
+export function answerMutationChallenge(projectId: string, challengeId: string, answer: string): Promise<{ correct: boolean; explanation: string; reference: string | null }> {
+  return request(`/projects/${encodeURIComponent(projectId)}/mutation/${encodeURIComponent(challengeId)}/answer`, {
+    method: "POST", body: JSON.stringify({ answer }),
   });
 }
 

@@ -1,5 +1,8 @@
+import hashlib
 import shutil
 import tempfile
+import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
@@ -16,6 +19,7 @@ from app.ingest.indexer import run_project_indexing
 from app.models import (
     CodeUnit,
     Edge,
+    MutationChallenge,
     Project,
     Question,
     ReportChunk,
@@ -25,8 +29,9 @@ from app.models import (
     User,
     UserGitHubCredential,
 )
-from app.schemas import ExplainSessionRequest, ProjectResponse, ReindexRequest, SessionResponse
+from app.schemas import ExplainSessionRequest, MutationAnswerRequest, ProjectResponse, ReindexRequest, SessionResponse
 from app.security import decrypt_github_token, get_current_user
+from app.viva.mutations import mutate_function
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -286,6 +291,81 @@ def create_explain_session(
         created_at=session.created_at,
         current_question=_build_question_response(question, db),
     )
+
+
+@router.post("/{project_id}/units/{unit_id}/mutation")
+def create_mutation_challenge(
+    project_id: str,
+    unit_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    unit = db.query(CodeUnit).filter(CodeUnit.id == unit_id, CodeUnit.project_id == project.id).first()
+    if not unit:
+        raise HTTPException(status_code=404, detail="Code unit not found")
+    mutation = mutate_function(unit.source)
+    if mutation is None:
+        raise HTTPException(status_code=422, detail="This function has no supported safe mutation")
+    challenge = MutationChallenge(
+        id=str(uuid.uuid4()),
+        project_id=project.id,
+        unit_id=unit.id,
+        owner_id=current_user.id,
+        original_hash=hashlib.sha256(unit.source.encode("utf-8")).hexdigest(),
+        mutated_source=mutation.source,
+        mutation_type=mutation.kind,
+        correct_option=mutation.kind,
+    )
+    db.add(challenge)
+    db.commit()
+    return {
+        "id": challenge.id,
+        "question": "Inspect the mutated function and identify the type of change that was applied.",
+        "file_path": unit.file_path,
+        "reference": f"{unit.file_path}:{unit.start_line}-{unit.end_line} @ {project.commit_sha[:7]}",
+        "mutated_source": mutation.source,
+        "options": ["comparison_operator", "range_bound", "argument_order", "input_guard"],
+    }
+
+
+@router.post("/{project_id}/mutation/{challenge_id}/answer")
+def answer_mutation_challenge(
+    project_id: str,
+    challenge_id: str,
+    payload: MutationAnswerRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    challenge = (
+        db.query(MutationChallenge)
+        .filter(
+            MutationChallenge.id == challenge_id,
+            MutationChallenge.project_id == project_id,
+            MutationChallenge.owner_id == current_user.id,
+        )
+        .first()
+    )
+    if not challenge:
+        raise HTTPException(status_code=404, detail="Mutation challenge not found")
+    if challenge.answered_at:
+        raise HTTPException(status_code=409, detail="This mutation challenge has already been answered")
+    options = {"comparison_operator", "range_bound", "argument_order", "input_guard"}
+    if payload.answer not in options:
+        raise HTTPException(status_code=422, detail="Choose one of the listed mutation types")
+    challenge.answer = payload.answer
+    challenge.is_correct = payload.answer == challenge.correct_option
+    challenge.answered_at = datetime.utcnow()
+    db.commit()
+    unit = db.query(CodeUnit).filter(CodeUnit.id == challenge.unit_id).first()
+    return {
+        "correct": challenge.is_correct,
+        "expected_type": challenge.correct_option,
+        "explanation": f"{challenge.mutation_type.replace('_', ' ').capitalize()} mutation applied to {unit.qualified_name if unit else 'the function'}.",
+        "reference": f"{unit.file_path}:{unit.start_line}-{unit.end_line}" if unit else None,
+    }
 
 
 @router.get("/{project_id}/progress")

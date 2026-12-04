@@ -153,6 +153,23 @@ class ReportClaim(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 
+class MutationChallenge(Base):
+    __tablename__ = "mutation_challenge"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    project_id = Column(String(36), ForeignKey("project.id", ondelete="CASCADE"), nullable=False, index=True)
+    unit_id = Column(String(36), ForeignKey("code_unit.id", ondelete="CASCADE"), nullable=False)
+    owner_id = Column(String(36), ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    original_hash = Column(String(64), nullable=False)
+    mutated_source = Column(Text, nullable=False)
+    mutation_type = Column(String(32), nullable=False)
+    correct_option = Column(String(32), nullable=False)
+    answer = Column(String(32), nullable=True)
+    is_correct = Column(Boolean, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    answered_at = Column(DateTime, nullable=True)
+
+
 class SessionModel(Base):
     """viva session model ('session' table)."""
 
