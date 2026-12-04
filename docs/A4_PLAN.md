@@ -2,18 +2,17 @@
 
 ## Repository baseline
 
-Assignment 3 delivered a Python-only repository ingestion pipeline, four retrieval strategies, adaptive viva sessions, a Next.js client, and evaluation scripts. Current checked-in results are mostly fixture smoke runs. The four-query retrieval fixture gives hybrid and hybrid-graph a perfect MRR/Recall@5, with hybrid faster; this is too small to justify a production switch. Question generation has 50 generated candidates but a 0.8 fallback rate and 126 validator rejections, so question quality and provider reliability need investigation. The 68 recorded failures have no human causes. Scoring, agreement, and test retrieval metrics are awaiting labels. The comparison run failed with HTTP 429.
+The A4 implementation now includes authenticated user isolation and deletion, fallback/review flows, deterministic report/code claim checks, explain and mutation modes, timed mock vivas, question-bank/progress/revision features, version re-indexing/comparison, and a manifest-backed functional runner. Current local verification: 68 backend tests passed, all 13 functional cases passed, and both Playwright journeys passed against the production Compose frontend. Production Compose images build and all services become healthy; `/health`, the frontend, and authenticated/unauthenticated observability checks passed. Gitleaks scanned 21 commits without finding leaks. These local gates do not establish remote CI success or public deployment.
+
+The checked-in AI results remain smoke-scale, not final evaluation evidence. Retrieval has four fixture queries; question generation shows a 0.8 fallback rate and 126 validator rejections; 68 failures have no human causes; human scoring/agreement labels are missing; injection has one case; the model comparison failed with HTTP 429; and performance covers one session. Do not select or claim a benchmark winner from these results.
 
 ## First remaining work
 
-1. Re-run baseline tests in an environment with pinned dependencies; this checkout currently has no FastAPI installation and Docker availability is unverified.
-2. Close the high-risk deployment gaps: authentication/ownership, project deletion, bounded uploads, CORS allow-list, timeouts, observability dimensions, production containers, CI secret scanning, and deploy instructions.
-3. Add report/code conflict detection with deterministic checks and a planted-conflict fixture; prevent contradicted claims from entering question generation.
-4. Keep the existing retrieval default until the held-out multi-repository test set supports a winner. Do not interpret fixture smoke results as benchmark evidence.
-5. Expand explain/mutation, mock viva, question bank, progress and version comparison only after core ownership and reliability are closed.
-6. Add JavaScript/TypeScript parsing only if capacity permits; otherwise record deferral with evidence.
-7. Prepare the rating and performance pipelines, then have two independent people label the sheets. Never generate or infer human labels.
-8. Prepare deployment configuration and smoke tooling; deployment itself requires team credentials and a public URL.
+1. Obtain the original proposal acceptance criteria and supervisor feedback; map all criteria. Obtain supervisor agreement for JS/TS support or a documented deferral.
+2. Verify the complete GitHub Actions workflow on the project branch; local checks and workflow configuration do not establish remote CI success. Expand planted-conflict fixtures and integration coverage beyond the current deterministic fixture tests.
+3. Expand and pin held-out evaluation data, collect independent human labels, compare alternatives, analyze errors, run prompt-injection/robustness tests, and measure 200 production-like requests. Keep defaults unchanged until results support a change.
+4. Deploy with team credentials, fetch the live OpenAPI schema, and run the authenticated public smoke test.
+5. Finalize repository facts and human obligations only from verified deployed code and results.
 
 ## Gates
 

@@ -59,6 +59,9 @@ export interface RevisionPlanItemData {
   average_score: number;
   attempts: number;
   priority: number;
+  explanation: string;
+  explanation_refs: string[];
+  explanation_source: "llm" | "deterministic_fallback";
 }
 
 export interface CodeUnitOptionData {

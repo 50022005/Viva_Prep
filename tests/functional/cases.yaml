@@ -1,0 +1,148 @@
+schema_version: 1
+source_note: >-
+  Cases are mapped to the Assignment 4 build prompt because the original proposal
+  and its acceptance-criteria file are not present in this checkout.
+cases:
+  - id: health-check
+    title: Health endpoint reports service and database readiness
+    criterion_ref: "Phase 8: deployed smoke flow checks /health"
+    steps:
+      - Send an authenticated test-client request to /health.
+      - Verify the service reports its version and database connectivity.
+    expected_result: The endpoint returns HTTP 200 with status ok and a connected database.
+    test_nodeids:
+      - backend/tests/test_health.py::test_health_endpoint
+
+  - id: account-authentication
+    title: Registration, login, and unauthorized access
+    criterion_ref: "Phase 1.1: email/password authentication with signed access tokens"
+    steps:
+      - Register a user and verify the normalized public user response.
+      - Reject duplicate registration and invalid credentials.
+      - Log in and use the returned bearer token for an authenticated request.
+      - Reject a protected request without a token.
+    expected_result: Valid credentials receive a token; invalid or missing credentials are rejected.
+    test_nodeids:
+      - backend/tests/test_auth_api.py::test_register_login_and_unauthorized_access
+
+  - id: invalid-and-oversized-inputs
+    title: Reject invalid repository URLs and oversized reports
+    criterion_ref: "Phase 1.2 and Phase 7: invalid repository and oversized-input cases"
+    steps:
+      - Submit an unsupported repository host.
+      - Submit a PDF report exceeding the configured upload bound.
+    expected_result: Invalid repositories return 422 and oversized reports return 413.
+    test_nodeids:
+      - backend/tests/test_functional_inputs.py::test_project_rejects_non_github_repository_url
+      - backend/tests/test_functional_inputs.py::test_project_rejects_oversized_report_upload
+
+  - id: browser-ui-journey
+    title: Browser signup, input validation, and mutation practice
+    criterion_ref: "Phase 7: Playwright browser paths for added product features"
+    steps:
+      - Register through the frontend and verify repository validation errors are visible.
+      - Load an authenticated project dashboard and inspect its revision evidence.
+      - Create and answer a mutation challenge in the browser.
+    expected_result: The browser displays user-facing errors, evidence-backed revision help, and mutation grading.
+    test_nodeids:
+      - backend/tests/test_functional_browser.py::test_browser_functional_flows
+
+  - id: user-data-isolation-and-deletion
+    title: User isolation and cascading project deletion
+    criterion_ref: "Phase 1.1: per-user ownership, isolation tests, and project-data deletion"
+    steps:
+      - Create a project, indexed unit, and session for one user.
+      - Verify a second user cannot read, answer, report on, or delete that data.
+      - Delete the project as its owner and verify related rows are removed.
+    expected_result: Cross-user access is denied and owner deletion removes project data.
+    test_nodeids:
+      - backend/tests/test_auth_api.py::test_project_session_isolation_and_cascade_delete
+
+  - id: project-ingestion
+    title: Index a repository and report into a usable project
+    criterion_ref: "Phase 0: clean-build and end-to-end product smoke gate"
+    steps:
+      - Index the checked-in Python fixture repository and sample report.
+      - Verify code units, call graph edges, and report chunks are persisted.
+      - Read the indexed project through the API.
+    expected_result: The project reaches ready state and the API reports indexed artifacts.
+    test_nodeids:
+      - backend/tests/test_ingestion_e2e.py::test_end_to_end_ingestion
+
+  - id: report-code-conflicts
+    title: Detect report/code discrepancies and exclude contradicted claims
+    criterion_ref: "Phase 2.1: deterministic claim verification and question-source filtering"
+    steps:
+      - Check supported and contradicted dependency and endpoint claims against a fixture.
+      - Verify contradicted report chunks are excluded from question-generation tools.
+    expected_result: Claims receive evidence-backed statuses and contradicted text is not returned.
+    test_nodeids:
+      - backend/tests/test_conflicts.py::test_conflict_checker_reports_supported_and_contradicted_claims
+      - backend/tests/test_conflicts.py::test_question_report_tool_hides_contradicted_chunks
+
+  - id: explain-function-mode
+    title: Explain mode uses a selected function and its call context
+    criterion_ref: "Phase 3.1: explain-this-function mode with caller/callee context"
+    steps:
+      - Select an indexed function that has a caller in the project graph.
+      - Create an explain session for that function.
+      - Verify the question and evidence reference the selected function and context.
+    expected_result: An assessed explain session is created with the selected function pinned as its topic.
+    test_nodeids:
+      - backend/tests/test_explain_mode.py::test_explain_session_uses_unit_and_call_graph_context
+
+  - id: mutation-debugging
+    title: Mutation challenge has deterministic grading and preserves source
+    criterion_ref: "Phase 3.2: safe in-memory mutations with deterministic ground truth"
+    steps:
+      - Create a mutation challenge from an indexed function.
+      - Submit the known mutation type as the answer.
+      - Verify the indexed source remains unchanged and replay is rejected.
+    expected_result: The correct mutation is accepted once and the original indexed code is unchanged.
+    test_nodeids:
+      - backend/tests/test_mutations.py::test_mutation_challenge_uses_deterministic_key_and_leaves_indexed_source_unchanged
+
+  - id: feedback-review
+    title: Student feedback flags are placed in the review queue
+    criterion_ref: "Phase 1.2: flag feedback for human review"
+    steps:
+      - Flag feedback attached to an owned viva turn.
+      - Verify the review item is stored with its reason.
+      - Reject a duplicate flag for the same turn.
+    expected_result: A review item is created once and duplicate submissions are rejected.
+    test_nodeids:
+      - backend/tests/test_review_queue.py::test_student_can_flag_owned_feedback_once
+
+  - id: question-bank-progress-and-revision-plan
+    title: Learning history drives question bank, progress, and revision plan
+    criterion_ref: "Phase 4: question bank, progress dashboard, and deterministic revision plan"
+    steps:
+      - Record completed turns with different scores for an indexed function.
+      - Query the question bank with filters and compute progress.
+      - Generate a revision plan from the recorded results.
+    expected_result: Returned questions, aggregates, and revision priorities match stored turn evidence.
+    test_nodeids:
+      - backend/tests/test_learning_history.py::test_question_bank_progress_and_revision_plan_are_derived_from_turns
+      - backend/tests/test_learning_history.py::test_revision_plan_retries_small_model_and_rejects_unverified_citations
+
+  - id: timed-mock-viva
+    title: Server-enforced viva timer expires and blocks late answers
+    criterion_ref: "Phase 4.1: server-enforced timed mock viva"
+    steps:
+      - Create an in-progress session whose server-side deadline has elapsed.
+      - Read the session and attempt to submit an answer.
+    expected_result: The session is marked timed out and late answers receive a conflict response.
+    test_nodeids:
+      - backend/tests/test_timed_sessions.py::test_get_session_expires_timer_on_server
+      - backend/tests/test_timed_sessions.py::test_timed_out_session_rejects_answers
+
+  - id: version-comparison
+    title: Compare project versions and re-ask changed questions
+    criterion_ref: "Phase 4.5: version diff, affected questions, and score comparison"
+    steps:
+      - Compare two pinned versions with a changed function and completed sessions.
+      - Verify the affected question and per-category score delta.
+      - Re-ask the old question against evidence from the newer version.
+    expected_result: Changes and score deltas are reported and the re-asked question uses the newer commit.
+    test_nodeids:
+      - backend/tests/test_version_comparison.py::test_compare_versions_reports_unit_change_affected_question_and_score_delta

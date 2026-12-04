@@ -64,6 +64,26 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+      - name: Lint frontend
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Type-check frontend
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Install Playwright browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run functional acceptance suite
+        env:
+          DATABASE_URL: sqlite:///./ci_test.db
+          LLM_PROVIDER: groq
+          GROQ_API_KEY: mock_key_for_ci
+          ENVIRONMENT: testing
+        run: python eval/scripts/run_functional.py
+
       - name: Secret scan (full history)
         uses: gitleaks/gitleaks-action@v2
         env:

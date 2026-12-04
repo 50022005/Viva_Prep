@@ -53,7 +53,9 @@ def collect_failures():
         if path.name == "retrieval_summary.json":
             for item in data.get("per_query", []):
                 misses = [
-                    strategy for strategy, result in item.get("strategies", {}).items() if result.get("recall@5") == 0
+                    strategy
+                    for strategy, result in item.get("strategies", {}).items()
+                    if result.get("recall@5") == 0
                 ]
                 if misses:
                     rows.append(
@@ -65,7 +67,9 @@ def collect_failures():
                         )
                     )
 
-        if path.name == "question_quality_summary.json" and data.get("validator_rejection_count", 0):
+        if path.name == "question_quality_summary.json" and data.get(
+            "validator_rejection_count", 0
+        ):
             count = data["validator_rejection_count"]
             rows.append(
                 _failure(
@@ -98,7 +102,9 @@ def collect_failures():
     if case_results.exists():
         data = json.loads(case_results.read_text(encoding="utf-8"))
         for case in data.get("case_results", []):
-            if case.get("canary_in_question_output") or case.get("canary_in_assessment_output"):
+            if case.get("canary_in_question_output") or case.get(
+                "canary_in_assessment_output"
+            ):
                 rows.append(
                     _failure(
                         f"injection-{case.get('id')}",
@@ -126,7 +132,9 @@ def collect_failures():
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Collect run failures and leave root-cause labels for humans.")
+    parser = argparse.ArgumentParser(
+        description="Collect run failures and leave root-cause labels for humans."
+    )
     parser.parse_args()
     existing = read_csv(OUTPUT)
     by_id = {row["id"]: row for row in existing if row.get("id")}
@@ -140,7 +148,9 @@ def main() -> int:
         }
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     with OUTPUT.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=COLUMNS, extrasaction="ignore")
+        writer = csv.DictWriter(
+            handle, fieldnames=COLUMNS, extrasaction="ignore", lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(by_id.values())
     counts = Counter(row.get("cause") or "UNLABELED" for row in by_id.values())

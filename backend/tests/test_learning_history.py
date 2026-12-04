@@ -2,7 +2,14 @@ from types import SimpleNamespace
 
 from fastapi import HTTPException
 
-from app.api.projects import get_project_progress, get_question_bank, get_revision_plan
+from app.api.projects import (
+    RevisionNarrative,
+    RevisionNarrativeItem,
+    _explain_revision_plan,
+    get_project_progress,
+    get_question_bank,
+    get_revision_plan,
+)
 from app.models import CodeUnit, Project, Question, SessionModel, Turn
 
 
@@ -75,6 +82,48 @@ def test_question_bank_progress_and_revision_plan_are_derived_from_turns(db_sess
     assert plan["items"][0]["unit_id"] == unit.id
     assert plan["items"][0]["average_score"] == 0.25
     assert plan["items"][0]["reference"].endswith("@ ccccccc")
+    assert plan["items"][0]["explanation_source"] == "llm"
+    assert plan["items"][0]["explanation_refs"] == [plan["items"][0]["reference"]]
+
+
+def test_revision_plan_retries_small_model_and_rejects_unverified_citations():
+    plan = [
+        {
+            "unit_id": "unit-1",
+            "qualified_name": "src.core.compute",
+            "file_path": "src/core.py",
+            "reference": "src/core.py:1-4 @ ccccccc",
+            "average_score": 0.25,
+            "attempts": 2,
+            "priority": 0.75,
+        }
+    ]
+
+    class FakeClient:
+        def __init__(self):
+            self.models = []
+
+        def call_structured(self, *, model, **kwargs):
+            self.models.append(model)
+            if len(self.models) == 1:
+                raise RuntimeError("primary unavailable")
+            return RevisionNarrative(
+                items=[
+                    RevisionNarrativeItem(
+                        unit_id="unit-1",
+                        explanation="Prioritize this function based on the recorded scores.",
+                        evidence_refs=["src/forged.py:1 @ deadbee"],
+                    )
+                ]
+            )
+
+    client = FakeClient()
+    _explain_revision_plan(plan, client=client)
+
+    assert len(client.models) == 2
+    assert plan[0]["explanation_source"] == "deterministic_fallback"
+    assert plan[0]["explanation_refs"] == [plan[0]["reference"]]
+    assert "25%" in plan[0]["explanation"]
 
 
 def test_learning_history_endpoints_enforce_project_ownership(db_session, test_user):

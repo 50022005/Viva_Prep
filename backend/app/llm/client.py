@@ -413,6 +413,21 @@ class LLMClient:
                     "missed_aspects": ["Could clarify destination unit edge creation."],
                 },
             }
+        elif purpose == "revision_plan":
+            payload = json.loads(messages[-1]["content"])
+            mock_obj = {
+                "items": [
+                    {
+                        "unit_id": item["unit_id"],
+                        "explanation": (
+                            f"Prioritize {item['qualified_name']} because its recorded average score is "
+                            f"{item['average_score']:.0%} across {item['attempts']} attempt(s)."
+                        ),
+                        "evidence_refs": [item["reference"]],
+                    }
+                    for item in payload["items"]
+                ]
+            }
         else:
             mock_obj = {"status": "ok", "message": "Mock completion response"}
 

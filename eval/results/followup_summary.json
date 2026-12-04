@@ -9,5 +9,24 @@
     "rated_count": 0
   },
   "candidate_file": "eval\\results\\followup_candidates.jsonl",
-  "rating_sheet": "eval\\datasets\\followup_rating_sheet.csv"
+  "rating_sheet": "eval\\datasets\\followup_rating_sheet.csv",
+  "run_metadata": {
+    "commit_sha": "4ce876c5f56f2a549ba14caa6c206b20ec49a233",
+    "model_names": [
+      "BAAI/bge-small-en-v1.5",
+      "openai/gpt-oss-120b",
+      "qwen/qwen3.8-27b"
+    ],
+    "prompt_versions": {
+      "question_gen": "v2",
+      "assess_answer": "v2",
+      "assess_holistic": "v2",
+      "followup_gen": "v2",
+      "holistic": "v2",
+      "comparison": null,
+      "embedding": null,
+      "report_claim_extraction": "v1",
+      "revision_plan": "v1"
+    }
+  }
 }

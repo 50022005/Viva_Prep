@@ -15,10 +15,17 @@ def main() -> int:
         "",
     ]
     found = False
-    for path in sorted(RESULTS.glob("*_summary.json")):
+    result_files = sorted(RESULTS.glob("*_summary.json"))
+    functional_results = RESULTS / "functional.json"
+    if functional_results.is_file():
+        result_files.append(functional_results)
+
+    for path in result_files:
         found = True
         data = json.loads(path.read_text(encoding="utf-8"))
-        lines.extend([f"## {path.stem}", "", "```json", json.dumps(data, indent=2), "```", ""])
+        lines.extend(
+            [f"## {path.stem}", "", "```json", json.dumps(data, indent=2), "```", ""]
+        )
     if not found:
         lines.extend(["## Status", "", "AWAITING HUMAN LABELS / NO COMPLETED RUN.", ""])
     OUTPUT.write_text("\n".join(lines), encoding="utf-8")

@@ -222,7 +222,7 @@ export default function HomePage() {
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
             <div className="flex justify-between items-center mb-1">
-              <label className="block text-sm font-semibold text-slate-700">
+              <label htmlFor="repo-url" className="block text-sm font-semibold text-slate-700">
                 GitHub Repository URL <span className="text-rose-500">*</span>
               </label>
               <button
@@ -234,6 +234,7 @@ export default function HomePage() {
               </button>
             </div>
             <input
+              id="repo-url"
               type="text"
               required
               placeholder="https://github.com/username/project-repo"

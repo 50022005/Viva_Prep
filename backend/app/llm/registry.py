@@ -9,6 +9,7 @@ PROMPTS = {
     "followup_gen": "v2",
     "holistic": "v2",
     "report_claim_extraction": "v1",
+    "revision_plan": "v1",
 }
 
 MODELS = {
@@ -20,6 +21,7 @@ MODELS = {
     "comparison": settings.LLM_MODEL_SMALL,
     "embedding": settings.EMBEDDING_MODEL,
     "report_claim_extraction": settings.LLM_MODEL,
+    "revision_plan": settings.LLM_MODEL,
 }
 
 

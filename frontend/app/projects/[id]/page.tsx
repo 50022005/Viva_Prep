@@ -312,6 +312,8 @@ export default function ProjectSetupPage() {
         <h3 className="font-semibold text-slate-800">Revision priorities</h3>
         {revisionPlan.length ? <ol className="list-decimal space-y-2 pl-5 text-sm">{revisionPlan.map((item) => <li key={item.unit_id}>
           <span className="font-medium">{item.qualified_name}</span> <span className="text-slate-500">({item.reference}; average {Math.round(item.average_score * 100)}%)</span>
+          <p className="mt-1 text-slate-700">{item.explanation}</p>
+          <p className="mt-1 text-xs text-slate-500">Evidence: {item.explanation_refs.join(", ")} · {item.explanation_source === "llm" ? "AI explanation" : "Evidence-only fallback"}</p>
         </li>)}</ol> : <p className="text-sm text-slate-500">Answer viva questions to build a code linked revision plan.</p>}
       </section>
 

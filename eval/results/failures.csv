@@ -67,3 +67,4 @@ llm-dbbc7595-d67e-40fa-b4a7-3e53b460969b,isolated evaluation LLMCall log,externa
 llm-ec069da7-89b2-40d8-b363-f5827c6426df,isolated evaluation LLMCall log,external_service,,LLM request failed; response details intentionally omitted.,needs human review,
 llm-e511d0bf-b5bc-4e69-9436-17be14340e19,isolated evaluation LLMCall log,external_service,,LLM request failed; response details intentionally omitted.,needs human review,
 llm-2b3d351f-e4a4-4704-9a8d-372d7a846c0f,isolated evaluation LLMCall log,external_service,,LLM request failed; response details intentionally omitted.,needs human review,
+question-validator-rejections,question_quality_summary.json,question_quality,,126 validator rejection(s) recorded by the run.,needs human review,
