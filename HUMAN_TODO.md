@@ -31,11 +31,12 @@ As mandated by Section 14 of the brief, the following tasks require human interv
 - [ ] Deploy frontend to Vercel.
 - [ ] Verify deployment environment variables and paste public live URL into `README.md`.
 - [ ] For CI deployment, set GitHub secrets `RAILWAY_TOKEN`, `RAILWAY_SERVICE_ID`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, plus repository variable `NEXT_PUBLIC_API_URL`.
-- [ ] Implement authentication and ownership isolation before public deployment; there is currently no registration endpoint and the smoke script will stop at that gate.
+- [ ] Verify the newly implemented authentication and ownership isolation on Python 3.11 and in a deployed smoke flow before public deployment.
 - [ ] Run `python scripts/export_openapi.py https://<backend-host>` and commit the live API schema to `docs/openapi.json`.
 
 ## 5. Remaining engineering
-- [ ] Add registration/login, token validation, per-user project/session/result ownership, deletion cascade, encrypted read-only GitHub token storage, and cross-user denial tests.
+- [x] Add registration/login, token validation, per-user project/session ownership, project deletion cascade, and cross-user denial tests (API tests still need execution on Python 3.11).
+- [ ] Add encrypted read-only GitHub token storage and define its user-facing flow.
 - [ ] Complete F7 model claim extraction, saved conflict results, visible conflict UI, and question-generation exclusion tests.
 - [ ] Add `review_queue`, student feedback flag action, and admin review page; finish fallback chain and needs-review state.
 - [ ] Complete explain/mutation questions, mock viva, question bank, progress/revision plan/version comparison, JS/TS decision, and functional test runner.

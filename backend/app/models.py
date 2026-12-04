@@ -31,6 +31,8 @@ class Project(Base):
     report_filename = Column(String(255), nullable=True)
     status = Column(String(50), nullable=False, default="pending")  # pending, ingesting, ready, failed
     repository_path = Column(String(2048), nullable=True)
+    report_path = Column(String(2048), nullable=True)
+    owner_id = Column(String(36), ForeignKey("user.id", ondelete="CASCADE"), nullable=True, index=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     # Relationships
@@ -38,6 +40,18 @@ class Project(Base):
     edges = relationship("Edge", back_populates="project", cascade="all, delete-orphan")
     report_chunks = relationship("ReportChunk", back_populates="project", cascade="all, delete-orphan")
     sessions = relationship("SessionModel", back_populates="project", cascade="all, delete-orphan")
+    owner = relationship("User", back_populates="projects")
+
+
+class User(Base):
+    __tablename__ = "user"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    email = Column(String(320), nullable=False, unique=True, index=True)
+    password_hash = Column(String(256), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    projects = relationship("Project", back_populates="owner", cascade="all, delete-orphan")
 
 
 class CodeUnit(Base):

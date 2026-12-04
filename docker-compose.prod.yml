@@ -9,6 +9,8 @@ services:
       LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-120b}
       LLM_MODEL_SMALL: ${LLM_MODEL_SMALL:-qwen/qwen3.8-27b}
       CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-1440}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     healthcheck:

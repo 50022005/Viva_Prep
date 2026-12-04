@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api import projects, results, sessions
+from app.api import auth, projects, results, sessions
 from app.config import settings
 from app.db import get_db, init_db
 from app.llm.logging import current_session_id
@@ -50,6 +50,7 @@ app.add_middleware(
 
 # Routers
 app.include_router(projects.router)
+app.include_router(auth.router)
 app.include_router(sessions.router)
 app.include_router(results.router)
 

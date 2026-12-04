@@ -52,6 +52,8 @@ Every logged model request receives a trace ID. Session requests attach a sessio
 `GET /admin/observability` and `/admin/observability` show aggregate latency, cost, error/fallback rates,
 models, and prompt versions; set `ADMIN_TOKEN` in production. This admin token is not user authentication.
 
-The container configuration is prepared for deployment, but account authentication and per-user isolation
-are not present. Public multi-user deployment, user creation, and the authenticated smoke flow must wait for
-that work. Full evaluation figures also await the independent human labels documented in `HUMAN_TODO.md`.
+Registration and login issue signed bearer tokens; project and session endpoints check the authenticated
+user's ownership, and project deletion removes the owned record and its temporary artifacts. Set a strong
+`JWT_SECRET` in production. The API tests still need to run on the supported Python 3.11 runtime, and the
+authenticated deployment smoke flow needs credentials and a deployed environment. Full evaluation figures
+also await the independent human labels documented in `HUMAN_TODO.md`.

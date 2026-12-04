@@ -2,7 +2,16 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createProject, getProject, ProjectData } from "../lib/api";
+import {
+  AuthUserData,
+  createProject,
+  getCurrentUser,
+  getProject,
+  login,
+  logout,
+  ProjectData,
+  register,
+} from "../lib/api";
 
 export default function HomePage() {
   const router = useRouter();
@@ -13,6 +22,41 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [project, setProject] = useState<ProjectData | null>(null);
+  const [user, setUser] = useState<AuthUserData | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!window.localStorage.getItem("vivaprep_access_token")) {
+      setAuthChecking(false);
+      return;
+    }
+    getCurrentUser()
+      .then(setUser)
+      .catch(() => logout())
+      .finally(() => setAuthChecking(false));
+  }, []);
+
+  async function handleAuthSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthSubmitting(true);
+    setAuthError(null);
+    try {
+      const account = authMode === "register"
+        ? await register(authEmail, authPassword)
+        : await login(authEmail, authPassword);
+      setUser(account);
+      setAuthPassword("");
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Authentication failed");
+    } finally {
+      setAuthSubmitting(false);
+    }
+  }
 
   // Status polling for ingesting project
   useEffect(() => {
@@ -67,9 +111,46 @@ export default function HomePage() {
     setCommitSha("fixture-commit-c0ffee");
   }
 
+  if (authChecking) {
+    return <div className="text-center py-20 text-slate-500">Checking your account…</div>;
+  }
+
+  if (!user) {
+    return (
+      <div className="max-w-md mx-auto bg-white rounded-xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">{authMode === "register" ? "Create your account" : "Welcome back"}</h1>
+          <p className="text-sm text-slate-600 mt-2">Sign in to keep your projects and viva sessions private to your account.</p>
+        </div>
+        <form onSubmit={handleAuthSubmit} className="space-y-4">
+          <label className="block text-sm font-medium text-slate-700">
+            Email
+            <input type="email" required autoComplete="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">
+            Password
+            <input type="password" required minLength={authMode === "register" ? 10 : 1} maxLength={128} autoComplete={authMode === "register" ? "new-password" : "current-password"} value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} className="mt-1 w-full px-3 py-2 rounded-lg border border-slate-300" />
+            {authMode === "register" && <span className="text-xs text-slate-500">Use at least 10 characters.</span>}
+          </label>
+          {authError && <p role="alert" className="text-sm text-rose-700">{authError}</p>}
+          <button disabled={authSubmitting} className="w-full py-2.5 rounded-lg bg-indigo-600 text-white font-semibold disabled:opacity-50">
+            {authSubmitting ? "Please wait…" : authMode === "register" ? "Create account" : "Sign in"}
+          </button>
+        </form>
+        <button type="button" onClick={() => { setAuthMode(authMode === "register" ? "login" : "register"); setAuthError(null); }} className="text-sm text-indigo-700 hover:underline">
+          {authMode === "register" ? "Already have an account? Sign in" : "New to VivaPrep? Create an account"}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       <div className="text-center space-y-3">
+        <div className="flex justify-end items-center gap-3 text-sm">
+          <span className="text-slate-600">{user.email}</span>
+          <button type="button" onClick={() => { logout(); setUser(null); setProject(null); }} className="text-indigo-700 hover:underline">Sign out</button>
+        </div>
         <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
           Prepare for Your Software Viva
         </h1>

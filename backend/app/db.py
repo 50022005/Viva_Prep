@@ -1,7 +1,7 @@
 import logging
 from typing import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 from sqlalchemy.types import JSON, TypeDecorator
 
@@ -72,8 +72,6 @@ def init_db() -> None:
     if not is_sqlite:
         try:
             with engine.connect() as conn:
-                from sqlalchemy import text
-
                 conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
                 conn.commit()
         except Exception as e:
@@ -93,6 +91,10 @@ def init_db() -> None:
         if "fallback" not in columns:
             connection.execute(text("ALTER TABLE llm_call ADD COLUMN fallback INTEGER NOT NULL DEFAULT 0"))
     project_columns = {column["name"] for column in inspect(engine).get_columns("project")}
-    if "repository_path" not in project_columns:
-        with engine.begin() as connection:
+    with engine.begin() as connection:
+        if "repository_path" not in project_columns:
             connection.execute(text("ALTER TABLE project ADD COLUMN repository_path VARCHAR(2048)"))
+        if "report_path" not in project_columns:
+            connection.execute(text("ALTER TABLE project ADD COLUMN report_path VARCHAR(2048)"))
+        if "owner_id" not in project_columns:
+            connection.execute(text("ALTER TABLE project ADD COLUMN owner_id VARCHAR(36)"))

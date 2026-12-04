@@ -6,13 +6,14 @@ from app.models import CodeUnit, Edge, Project, ReportChunk
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 
-def test_end_to_end_ingestion(db_session, client):
+def test_end_to_end_ingestion(db_session, client, test_user):
     # Create project
     proj = Project(
         name="sample-fixture-repo",
         repo_url=str(FIXTURES_DIR / "sample_repo"),
         commit_sha="fixture-sha-123456",
         status="pending",
+        owner_id=test_user.id,
     )
     db_session.add(proj)
     db_session.commit()

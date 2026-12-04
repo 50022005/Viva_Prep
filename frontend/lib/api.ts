@@ -13,6 +13,18 @@ export interface ProjectData {
   report_chunks_count: number;
 }
 
+export interface AuthUserData {
+  id: string;
+  email: string;
+  created_at: string;
+}
+
+interface AuthResponse {
+  access_token: string;
+  token_type: "bearer";
+  user: AuthUserData;
+}
+
 export interface EvidenceData {
   unit_id: string;
   file_path: string;
@@ -99,10 +111,12 @@ export interface SessionCreateData {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = typeof window === "undefined" ? null : window.localStorage.getItem("vivaprep_access_token");
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
       ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init?.headers,
     },
   });
@@ -117,6 +131,31 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(message);
   }
   return response.json() as Promise<T>;
+}
+
+async function authenticate(path: "/auth/register" | "/auth/login", email: string, password: string): Promise<AuthUserData> {
+  const result = await request<AuthResponse>(path, {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  window.localStorage.setItem("vivaprep_access_token", result.access_token);
+  return result.user;
+}
+
+export function register(email: string, password: string): Promise<AuthUserData> {
+  return authenticate("/auth/register", email, password);
+}
+
+export function login(email: string, password: string): Promise<AuthUserData> {
+  return authenticate("/auth/login", email, password);
+}
+
+export function getCurrentUser(): Promise<AuthUserData> {
+  return request<AuthUserData>("/auth/me");
+}
+
+export function logout(): void {
+  if (typeof window !== "undefined") window.localStorage.removeItem("vivaprep_access_token");
 }
 
 export function createProject(form: FormData): Promise<ProjectData> {

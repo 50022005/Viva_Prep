@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     CORS_ORIGINS: str = "http://localhost:3000"
     ADMIN_TOKEN: str = ""
+    JWT_SECRET: str = ""
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     PROJECT_NAME: str = "VivaPrep"
     VERSION: str = "0.1.0"
 

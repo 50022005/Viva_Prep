@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import CodeUnit, Project, Question, SessionModel, Turn
+from app.models import CodeUnit, Project, Question, SessionModel, Turn, User
 from app.schemas import (
     AnswerSubmit,
     EvidenceItem,
@@ -14,6 +14,7 @@ from app.schemas import (
     SessionResponse,
     TurnResponse,
 )
+from app.security import get_current_user
 from app.viva.assess import assess_student_answer
 from app.viva.policy import decide_next_step, generate_followup_question
 from app.viva.question_gen import generate_viva_question
@@ -21,6 +22,15 @@ from app.viva.report_gen import generate_session_report
 from app.viva.topic_selector import select_next_topic
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
+
+
+def _owned_session(session_id: str, user_id: str, db: Session) -> SessionModel | None:
+    return (
+        db.query(SessionModel)
+        .join(Project, SessionModel.project_id == Project.id)
+        .filter(SessionModel.id == session_id, Project.owner_id == user_id)
+        .first()
+    )
 
 
 def _build_question_response(q: Question, db: Session) -> QuestionResponse:
@@ -58,9 +68,13 @@ def _build_question_response(q: Question, db: Session) -> QuestionResponse:
 
 
 @router.post("", response_model=SessionResponse)
-def create_session(payload: SessionCreate, db: Session = Depends(get_db)):
+def create_session(
+    payload: SessionCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """Initialize a viva session and generate the initial evidence-grounded question."""
-    project = db.query(Project).filter(Project.id == payload.project_id).first()
+    project = db.query(Project).filter(Project.id == payload.project_id, Project.owner_id == current_user.id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
@@ -107,9 +121,13 @@ def create_session(payload: SessionCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/{session_id}", response_model=SessionResponse)
-def get_session(session_id: str, db: Session = Depends(get_db)):
+def get_session(
+    session_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """Retrieve session state and current active question."""
-    session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
+    session = _owned_session(session_id, current_user.id, db)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
 
@@ -130,12 +148,17 @@ def get_session(session_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/{session_id}/answer", response_model=TurnResponse)
-def submit_answer(session_id: str, payload: AnswerSubmit, db: Session = Depends(get_db)):
+def submit_answer(
+    session_id: str,
+    payload: AnswerSubmit,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """
     Evaluate student viva answer, record turn, execute adaptive policy,
     and return next question or complete session.
     """
-    session = db.query(SessionModel).filter(SessionModel.id == session_id).first()
+    session = _owned_session(session_id, current_user.id, db)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found")
 
@@ -197,7 +220,13 @@ def submit_answer(session_id: str, payload: AnswerSubmit, db: Session = Depends(
 
 
 @router.get("/{session_id}/report", response_model=SessionReportResponse)
-def get_session_report(session_id: str, db: Session = Depends(get_db)):
+def get_session_report(
+    session_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not _owned_session(session_id, current_user.id, db):
+        raise HTTPException(status_code=404, detail="Session not found")
     """Generate final deterministic session report."""
     try:
         report_data = generate_session_report(session_id=session_id, db=db)

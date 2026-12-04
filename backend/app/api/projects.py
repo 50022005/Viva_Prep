@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -12,16 +12,22 @@ from app.db import get_db
 from app.ingest.conflicts import verify_claims
 from app.ingest.github import clone_or_fetch_repo
 from app.ingest.indexer import run_project_indexing
-from app.models import Project
+from app.models import Project, User
 from app.schemas import ProjectResponse
+from app.security import get_current_user
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
 
 @router.post("/{project_id}/conflicts")
-def check_report_conflicts(project_id: str, payload: dict, db: Session = Depends(get_db)):
+def check_report_conflicts(
+    project_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """Verify extracted report claims against the project's pinned checkout."""
-    project = db.query(Project).filter(Project.id == project_id).first()
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     if project.status != "ready":
@@ -59,6 +65,7 @@ def create_project(
     commit_sha: Optional[str] = Form(None),
     report: Optional[UploadFile] = File(None),
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Start ingestion for a project repository and optional PDF report.
@@ -92,6 +99,8 @@ def create_project(
         repo_url=repo_url,
         commit_sha=commit_sha or "HEAD",
         report_filename=report_filename,
+        report_path=report_saved_path,
+        owner_id=current_user.id,
         status="pending",
     )
     db.add(project)
@@ -122,9 +131,13 @@ def create_project(
 
 
 @router.get("/{project_id}", response_model=ProjectResponse)
-def get_project(project_id: str, db: Session = Depends(get_db)):
+def get_project(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """Retrieve project metadata, code units count, edges count, and ingestion status."""
-    project = db.query(Project).filter(Project.id == project_id).first()
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
@@ -140,3 +153,24 @@ def get_project(project_id: str, db: Session = Depends(get_db)):
         edges_count=len(project.edges),
         report_chunks_count=len(project.report_chunks),
     )
+
+
+@router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_project(
+    project_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete an owned project and all indexed units, sessions, questions, and turns."""
+    project = db.query(Project).filter(Project.id == project_id, Project.owner_id == current_user.id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    repository_path = Path(project.repository_path) if project.repository_path else None
+    report_path = Path(project.report_path) if project.report_path else None
+    db.delete(project)
+    db.commit()
+    if repository_path and repository_path.is_dir() and repository_path.parent.name.startswith("vivaprep_repo_"):
+        shutil.rmtree(repository_path.parent, ignore_errors=True)
+    if report_path and report_path.is_file() and report_path.parent.name.startswith("vivaprep_report_"):
+        shutil.rmtree(report_path.parent, ignore_errors=True)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

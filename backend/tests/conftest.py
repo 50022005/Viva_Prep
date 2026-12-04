@@ -20,6 +20,8 @@ os.environ["RESPONSE_CACHE_ENABLED"] = "true"
 
 from app.db import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import User  # noqa: E402
+from app.security import create_access_token, hash_password  # noqa: E402
 
 # Create SQLite test engine
 TEST_DB_URL = "sqlite:///./test_vivaprep.db"
@@ -49,7 +51,18 @@ def db_session():
 
 
 @pytest.fixture
-def client(db_session):
+def test_user(db_session):
+    user = db_session.query(User).filter(User.email == "test-user@example.com").first()
+    if user is None:
+        user = User(email="test-user@example.com", password_hash=hash_password("test-password-long"))
+        db_session.add(user)
+        db_session.commit()
+        db_session.refresh(user)
+    return user
+
+
+@pytest.fixture
+def client(db_session, test_user):
     def override_get_db():
         try:
             yield db_session
@@ -57,6 +70,7 @@ def client(db_session):
             pass
 
     app.dependency_overrides[get_db] = override_get_db
-    with TestClient(app) as test_client:
+    token = create_access_token(test_user.id)
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as test_client:
         yield test_client
     app.dependency_overrides.clear()
