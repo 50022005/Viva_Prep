@@ -3,7 +3,7 @@
 The core Assignment 4 documents, LaTeX sources, HTML pitch, and verification scripts are prepared in `submission_a4/`. The following items are deferred for the next team member to complete:
 
 ## 1. Supervisor Emails & Scope Confirmation
-- `submission_a4/inputs/supervisor_approval.txt` has been populated from `submission_A3/02_Supervisor_Approval.pdf`.
+- `submission_a4/inputs/supervisor_approval.txt` has been populated from `submission_a3/02_Supervisor_Approval.pdf`.
 - Still needed: paste any **Assignment 4** supervisor reply on JS/TS deferral into `submission_a4/inputs/supervisor_reply.txt`.
 
 ## 2. Live Deployment & Links (URLs Added)
