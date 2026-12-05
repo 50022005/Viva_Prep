@@ -196,9 +196,7 @@ Do the phases in order. A phase is finished only when its gate passes; record th
 Order of effort if time runs short: phases 1 to 6 are mandatory for a working demo; phase 7 must at least produce the scripts, datasets and rating sheets; never skip phase 9.
 
 ## 14. What you cannot do (write these into `HUMAN_TODO.md`)
-- Provide `GROQ_API_KEY` (and a GitHub token if needed), and check the real rate limits shown in the Groq console so the limiter settings match your account.
-- Have two people independently rate the question, answer and follow-up sheets (Section 8), then run the agreement and scoring scripts.
-- Label the retrieval set unit IDs and the failure causes.
+- Provide `GROQ_API_KEY` (and a GitHub token if needed), and check the real rate limits shown in the Groq console so the limiter settings match your account..
 - Deploy: provide deployment steps for Vercel (frontend) and Railway or a VPS plus Supabase (backend and database), with the environment variables to set; the human performs the actual deployment and pastes the public URL into `README.md`.
 - Both members: read `docs/WALKTHROUGH.md`, run the system locally, and make real commits of their own (for example: fix issues found while testing, add test cases, improve prompts after error analysis, label data, write documentation). Each member must be able to explain every module in the viva, so each walks through the other's understanding of the code before the demo.
 - Get the supervisor approval email, write the evaluation slides from `docs/RESULTS.md`, update the AI tool declaration, and rehearse the demo so every member can explain every module.
