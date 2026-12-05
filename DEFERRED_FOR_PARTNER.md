@@ -3,9 +3,8 @@
 The core Assignment 4 documents, LaTeX sources, HTML pitch, and verification scripts are prepared in `submission_a4/`. The following items are deferred for the next team member to complete:
 
 ## 1. Supervisor Emails & Scope Confirmation
-- Copy `approval.pdf` and `submission_a3/` (not in this checkout yet) into `submission_a4/inputs/`.
-- Paste supervisor approval email into `submission_a4/inputs/supervisor_approval.txt`.
-- Paste supervisor reply on JS/TS deferral & proposal criteria into `submission_a4/inputs/supervisor_reply.txt`.
+- `submission_a4/inputs/supervisor_approval.txt` has been populated from `submission_A3/02_Supervisor_Approval.pdf`.
+- Still needed: paste any **Assignment 4** supervisor reply on JS/TS deferral into `submission_a4/inputs/supervisor_reply.txt`.
 
 ## 2. Live Deployment & Links (URLs Added)
 - **Frontend:** https://vivaprep-frontend.vercel.app/
@@ -25,7 +24,7 @@ Capture real screenshots from the running app (local Compose or deployed URL) an
 *(Note: 2 verified seed funding sources — Ignite NGIRI & NIC Islamabad — are already added to `group_info.yaml` and Slide 9.)*
 
 ## 5. Team Attribution, Human Evals & Final Packaging
-- Resolve Rayyan Azmat (`22P-0507`) vs. Hashim Rahim (`23i-0028`) / Taimoor Ahmad (`23i-0639`) in `docs/AI_TOOL_DECLARATION.md` and `submission_a4/08_AI_Tool_Declaration/main.tex`.
+- Add final member commit SHAs & signatures in `submission_a4/08_AI_Tool_Declaration/main.tex` (roster aligned: Hashim Rahim `23i-0028`, Taimoor Ahmad `23i-0639`, Rayyan Azmat `22P-0507`).
 - Complete blind 2-rater human labels in `eval/datasets/` (if required before submission) and re-run `eval/scripts/make_results_md.py`.
-- Compile all 4 LaTeX `.tex` files to PDFs, run `python3 submission_a4/verify.py`, and package `VivaPrep_Assignment4_Submission.zip`.
+- Run `make submission` and package `VivaPrep_Assignment4_Submission.zip`.
 

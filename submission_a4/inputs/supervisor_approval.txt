@@ -1,2 +1,185 @@
-[TODO: Paste supervisor approval email/message for Assignment 4 scope and approach here.]
+Supervisor Approval Evidence
+VivaPrep | AI-4009 | Pure Product
 
+Supervisor feedback response table
+This table is an editorial mapping to the proposal section numbering. It does not modify either source message.
+Supervisor suggestion
+
+Addressed / deferred location
+
+Ask reasoning questions about behavior, architecture, choices,
+and limitations; use project-specific question categories.
+
+Sections 3 and 5; code understanding, debugging, design, alternatives, implementation, and evaluation
+focus.
+
+Preserve syntax, function/class, dependency, and call
+relationships.
+
+Sections 4 and 7; AST units, edges, retrieval, and pinned repository commit.
+
+Clarify partial, incomplete, and misunderstood outcomes and
+next-question policy.
+
+Sections 4 and 5; deterministic outcome and adaptive policy.
+
+Score against evidence, resist confidence/length bias, and
+explain missing points.
+
+Sections 5, 8, and 11; key-point marks, quote verification, deterministic aggregation; bias tests remain
+limited.
+
+Do not claim to measure code ownership; enable
+selected-function modification scenarios.
+
+Section 11 disclaims ownership inference; section 3 covers function-level questions; broader modification
+bank continues in Assignment 4.
+
+Handle stale/conflicting reports and bind evidence to a
+repository commit.
+
+Sections 4 and 7; pin revision and label report/code conflicts as a remaining workflow risk.
+
+Use at least 50 labelled examples, baselines, independent
+ratings, and separate question/answer evaluation.
+
+Sections 8 and 13; required tests are planned; current held-out retrieval is unlabeled and rater identity is
+unverified.
+
+Prioritize ingestion, grounded questions, text sessions, adaptive
+follow-ups, constructive feedback.
+
+Section 3; these are core features, with feedback tied to evidence where possible.
+
+Divide Part 1 and Part 2 and include roles, funding, existing
+tools, evaluation and milestones.
+
+Sections 2, 8, 10, and 12; roles/dates require team confirmation.
+
+Add personalization, difficulty/focus, timed mock viva, progress
+tracking, version updates, and question bank.
+
+Difficulty/focus is in Section 3; personalized plan, timed mode, dashboard, version comparison, and
+question bank are Assignment 4 milestones in Section 12.
+
+Page 1
+
+Original supervisor approval request (verbatim)
+Dear Sir,
+We request approval for our AI-4009 project idea. All group members are in copy.
+1. Title and problem
+VivaPrep: an AI viva trainer for software projects. Students are individually questioned on their code,
+design and evaluation in vivas, but have no realistic way to practise. Peers ask shallow questions and
+generic chatbots do not know the actual project.
+2. Target users and current gap
+University students preparing for project vivas and demonstrations (and, later, supervisors who want
+consistent question banks). Today students rehearse with friends or guess questions; nothing grounds
+questions in their own repository and report or scores answers consistently.
+3. Main features
+- Upload a project report (PDF) and link a GitHub repository.
+- The system builds an index of the code and documents and generates viva questions of varying difficulty,
+each tied to a specific file or report section.
+- The student answers in text; the system scores each answer against a rubric (correctness, depth, ownership
+of the code) and cites the evidence it used.
+- Follow-up questions adapt to weak answers; a final session report shows scores and topics to revise.
+4. Generative AI techniques
+- RAG over code and report chunks (embeddings, metadata filtering, citations).
+- Agentic tool calling (read file, search repo, get commit history through the GitHub API).
+- Structured output with schema validation for questions and rubric scores.
+- Prompt engineering and versioning; LLM-as-judge, checked against human ratings.
+5. Data and integrations
+- GitHub API (real integration) for repository files and commits.
+- Public student-style repositories and our own reports for testing; no private personal data stored.
+- Candidate models: Claude/GPT/Gemini APIs, optionally a small local model for comparison.
+6. Architecture sketch
+Next.js frontend; FastAPI backend; Supabase/PostgreSQL with pgvector; AI layer with a retrieval pipeline, a
+question-generation agent and a scoring module; deterministic code for score aggregation, difficulty
+progression and session state. Deployed on Vercel and a cloud backend.
+7. Track and acceptance criteria
+Track: Pure Product. Acceptance criteria: every generated question cites a real file or report section (at
+least 90% grounded on the test set); rubric scores agree with two human raters at an agreed threshold;
+prompt-injection tests (instructions hidden in code comments or reports) pass; median response time and cost
+per session are reported. Alternatives to be compared: questions without retrieval vs. RAG, and a stronger
+vs. a cheaper model.
+Group members: Muhammad Hashim (i230028), Taimoor Ahmad (i230639), Rayyan Azmat (22P-0507)
+We would be grateful for your approval or any changes you suggest.
+Regards,
+Muhammad Hashim
+
+Page 2
+
+Supervisor reply and suggested changes (verbatim)
+Dear Hashim,
+Thank you for sharing your project proposal. This is an interesting work.
+VivaPrep system needs a more detailed approach to generating technically meaningful questions, evaluating
+student responses, and ensuring that the assessment reflects actual understanding rather than superficial
+similarity to expected answers.
+Please consider some or all of the following suggestions and update your proposal accordingly. You may
+proceed with the project after incorporating the recommended changes.
+The main objective should be to assess whether students genuinely understand their project's implementation
+and design decisions. Explain how the system will generate questions that require reasoning about code
+behavior, architecture, implementation choices, and limitations rather than simply asking students to recall
+information from their reports.
+Consider including different categories of viva questions, such as code understanding, debugging, design
+justification, technical alternatives, implementation decisions, and evaluation methodology. The system
+should generate questions according to the actual contents of each project.
+The proposal mentions retrieving code and report chunks, but ordinary text chunking may lose important
+programming relationships. Consider syntax-aware code retrieval that preserves functions, classes,
+dependencies, and relevant call relationships.
+The adaptive questioning feature needs a clearer design. How will the system distinguish between a partially
+correct answer, a conceptual misunderstanding, and an incomplete explanation? Define how each outcome
+influences the next question.
+Automated scoring is one of the most challenging components. Explain how the LLM will evaluate correctness
+and depth against project-specific evidence rather than rewarding confident or lengthy responses. Include
+explicit scoring criteria and evidence-based explanations.
+The proposed assessment of code ownership is questionable. A student's answers may indicate familiarity with
+the implementation, but they cannot reliably establish who actually wrote the code. Replace ownership
+scoring with implementation understanding, or clearly describe its limitations.
+Consider including a feature that allows students to explain selected functions or code segments and answer
+follow-up questions about possible modifications, errors, or alternative implementations. This would make
+the viva preparation more technically meaningful.
+The system should identify when the repository and project report contain conflicting or outdated
+information. Explain how the system will associate questions with a specific repository commit and avoid
+relying on incorrect or obsolete documentation.
+The evaluation plan should include at least 50 labelled examples for each implemented AI component, with
+appropriate baselines. For automated scoring, use answers evaluated independently by human reviewers and
+report agreement measures rather than relying only on an unspecified agreement threshold.
+Evaluate the quality of generated questions separately from answer scoring. Relevant measures include
+technical correctness, grounding in project evidence, difficulty appropriateness, question diversity, and
+the quality of follow-up questions.
+Initially prioritize repository and report ingestion, evidence-grounded question generation, text-based viva
+sessions, adaptive follow-up questions, and feedback reports. Voice-based interaction, supervisor
+dashboards, and additional integrations can be considered later.
+The system should provide constructive feedback explaining what was missing from an answer, supported by
+relevant code or report evidence. Merely assigning a numerical score would offer limited educational value.
+Clearly divide the work between Assignments 3 and 4. The initial implementation should demonstrate
+approximately 40–45% of the complete product with quantitative evaluation, while the final assignment should
+deliver the full system and its documentation.
+The complete proposal should also include a review of existing AI interview and viva-preparation tools, a
+detailed evaluation plan, deployment and operating costs, business model, implementation milestones, and
+individual team responsibilities as required by the assignment.
+Consider including a personalized viva preparation plan that identifies a student's weak areas from previous
+sessions and recommends specific topics, functions, or design decisions for further practice.
+Include a mechanism for selecting the viva difficulty and focus, such as introductory, intermediate, or
+advanced questions covering architecture, implementation, debugging, and evaluation.
+Add a complete mock viva mode where the system conducts a timed session, generates adaptive follow-up
+questions, and produces a structured performance report at the end.
+Include a progress-tracking dashboard showing performance across multiple sessions, improvement in different
+
+Page 3
+
+technical areas, and recurring weaknesses.
+Consider a feature that allows students to upload updated project versions and assess whether their
+understanding has improved as the implementation evolves.
+Include a project-specific question bank where students can revisit incorrectly answered questions and
+receive explanations supported by relevant source code and documentation.
+
+Kind Regards,
+Dr. Akhtar Jamil
+
+Source files: submission/inputs/Email_Proposal.txt and submission/inputs/instructor_approval_reply.txt. The approval request names the same
+three-member team; the current roster supplies Hashim's full name.
+
+Page 4
+
+

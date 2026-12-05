@@ -1,6 +1,6 @@
 # VivaPrep: Draft Group Self-Evaluation (Assignment 4 — Pure Product)
 
-**Team:** Hashim Rahim (`23i-0028`), Taimoor Ahmad (`23i-0639`) | **Supervisor:** Dr. Akhtar Jamil (`FAST NUCES, Islamabad Campus`, Sec `A`) | **Commit:** `fe4c5be`
+**Team:** Muhammad Hashim Rahim (`23i-0028`), Taimoor Ahmad (`23i-0639`), Rayyan Azmat (`22P-0507`) | **Supervisor:** Dr. Akhtar Jamil (`FAST NUCES, Islamabad Campus`, Sec `A`) | **Commit:** `fe4c5be`
 
 ## Rubric Alignment (Checkpoints B1–G1)
 

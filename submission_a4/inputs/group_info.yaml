@@ -4,10 +4,12 @@ supervisor_name: "Dr. Akhtar Jamil"
 university: "FAST NUCES, Islamabad Campus"
 section: "A"
 members:
-  - name: Hashim Rahim
+  - name: Muhammad Hashim Rahim
     roll_number: 23i-0028
   - name: Taimoor Ahmad
     roll_number: 23i-0639
+  - name: Rayyan Azmat
+    roll_number: 22P-0507
 repository_url: "https://github.com/50022005/Viva_Prep"
 deployed_url: "https://vivaprep-frontend.vercel.app/"
 backend_url: "https://vivaprep-production.up.railway.app/"
