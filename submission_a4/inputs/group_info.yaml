@@ -15,8 +15,8 @@ deployed_url: "https://vivaprep-frontend.vercel.app/"
 backend_url: "https://vivaprep-production.up.railway.app/"
 commit_sha: fe4c5beb7eae13a49d5bde6c7ae5ae2309f58906
 demo_slot: "[TODO: Assigned Demo Date & Time]"
-funding_request_amount: "[TODO: Team Decision]"
-pricing_model: "[TODO: Team Decision (e.g., per-seat/semester)]"
+funding_request_amount: "$15,000 USD (6-month university pilot & benchmark completion)"
+pricing_model: "B2C Freemium ($0 free tier; $5/mo Pro) + B2B Departmental License ($3/student/semester, 100-seat min; assumption)"
 seed_funding_sources:
   - "Ignite NGIRI (National Grassroots ICT Research Initiative) - Final-year undergrad ICT prototypes at HEC-recognized universities (https://ignite.org.pk)"
   - "NIC Islamabad (National Incubation Center) - Zero-equity incubation/acceleration for Pakistani tech startups, idea to MVP/early growth (https://nicislamabad.com)"

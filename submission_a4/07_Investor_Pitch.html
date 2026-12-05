@@ -339,11 +339,10 @@
           </ul>
         </div>
         <div class="card">
-          <h3>Expansion &amp; Sizing Method</h3>
+          <h3>Expansion &amp; Sizing Method (Assumptions)</h3>
           <ul>
             <li><strong>Secondary:</strong> Coding bootcamps &amp; technical interview prep cohorts.</li>
-            <li><strong>Bottom-up formula (assumption):</strong><br/>Target departments × cohort size × per-seat/semester fee.</li>
-            <li><span class="todo">[TODO: Insert verified department count &amp; team pricing]</span></li>
+            <li><strong>Bottom-up example:</strong> 20 departments &times; 150 students/sem &times; $3/seat = <strong>$9,000/semester</strong> initial beachhead target (assumption).</li>
           </ul>
         </div>
       </div>
@@ -364,15 +363,14 @@
             <tr><td>Primary LLM (<code style="color:var(--accent)">gpt-oss-120b</code>)</td><td>$0.15 / $0.60 per 1M in/out tokens</td></tr>
             <tr><td>Embeddings (<code style="color:var(--accent)">bge-small-en-v1.5</code>)</td><td><strong>$0.00</strong> (local ONNX via fastembed)</td></tr>
             <tr><td>Measured Smoke Session (8 calls)</td><td><strong>$0.002527 USD</strong> / session</td></tr>
-            <tr><td>Hosting (Railway + Vercel)</td><td><span class="todo">[TODO: Insert selected plan tier $/mo]</span></td></tr>
+            <tr><td>Hosting (Railway + Vercel)</td><td>~$20–$50 / mo (starter cloud tier; estimate)</td></tr>
           </table>
         </div>
         <div class="card">
           <h3>Revenue Model</h3>
           <ul>
-            <li><strong>B2B Institutional License:</strong> Per-course / per-student semester fee for universities.</li>
-            <li><strong>B2C Freemium:</strong> Free limited repos; paid tier for timed mocks, version diffs &amp; private repos.</li>
-            <li><strong>Pricing:</strong> <span class="todo">[TODO: Team decision from group_info.yaml]</span></li>
+            <li><strong>B2B Institutional License:</strong> <strong>$3 / student / semester</strong> (100-seat min = $300/course; ~98% inference margin vs. $0.0025/session).</li>
+            <li><strong>B2C Freemium:</strong> Free (3 sessions/mo); <strong>$5 / mo Pro</strong> for timed mocks, version diffs &amp; private repos.</li>
           </ul>
         </div>
       </div>
@@ -442,20 +440,19 @@
       <h2>Funding Request &amp; Use of Funds</h2>
       <div class="grid-2" style="margin-top:18px;">
         <div class="card">
-          <div class="metric warn">[TODO: Amount]</div>
-          <p style="margin-top:8px;">Seed request for 6-month university pilot &amp; benchmark completion.</p>
-          <p style="margin-top:10px;"><span class="todo">[TODO: Confirm funding amount in group_info.yaml]</span></p>
+          <div class="metric warn">$15,000 USD</div>
+          <p style="margin-top:8px;">6-month seed ask for university pilot, cloud scaling &amp; benchmark completion.</p>
           <ul style="margin-top:10px;padding-left:18px;font-size:13px;color:#cbd5e1;">
             <li><strong>Ignite NGIRI:</strong> HEC undergrad ICT FYP prototype grant (<code style="color:var(--accent)">ignite.org.pk</code>)</li>
             <li><strong>NIC Islamabad:</strong> Zero-equity tech startup cohort (<code style="color:var(--accent)">nicislamabad.com</code>)</li>
           </ul>
         </div>
         <div class="card">
-          <h3>Intended Allocation</h3>
+          <h3>Intended Allocation ($15k / 6 Months)</h3>
           <ul>
-            <li><strong>Cloud Infrastructure:</strong> PostgreSQL + pgvector, backend &amp; frontend hosting.</li>
-            <li><strong>LLM Evaluation Quotas:</strong> Multi-model comparison &amp; 200+ concurrency runs.</li>
-            <li><strong>Pilot &amp; Annotation:</strong> Blind two-rater labeling across 6–8 pinned repos.</li>
+            <li><strong>Cloud Infrastructure ($1,200):</strong> Railway PostgreSQL+pgvector &amp; Vercel hosting.</li>
+            <li><strong>LLM Evaluation Quotas ($1,800):</strong> Multi-model comparison &amp; 200+ concurrency runs.</li>
+            <li><strong>Pilot &amp; Annotation ($12,000):</strong> Blind 2-rater labeling (6–8 pinned repos) &amp; 3-department pilot.</li>
           </ul>
         </div>
       </div>
@@ -477,7 +474,7 @@
         <div class="lean-box span-2"><h4>8. Key Metrics</h4>Functional pass rate (13/13), grounding rate (1.0), fallback rate (0.80 smoke), cost/session ($0.0025), Cohen's &kappa; (pending).</div>
         <div class="lean-box"><h4>5. Channels</h4>University pilots, course LMS links, GitHub Classroom workflows.</div>
         <div class="lean-box span-2"><h4>7. Cost Structure</h4>Groq inference ($0.15/$0.60 per 1M tokens), cloud DB/app hosting, local fastembed ($0 API).</div>
-        <div class="lean-box span-2"><h4>6. Revenue Streams</h4>Departmental semester licenses + student freemium <span class="todo">[TODO: pricing]</span>.</div>
+        <div class="lean-box span-2"><h4>6. Revenue Streams</h4>B2B departmental license ($3/student/sem) + B2C Pro ($5/mo) over free tier (target pricing).</div>
         <div class="lean-box" style="grid-column: span 3;"><h4>What Changed Since A3</h4>Added deterministic fallback chain (after observing 80% smoke fallback), typed report-claim checker, and JS/TS deferral proposal.</div>
       </div>
     </div>

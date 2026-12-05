@@ -1,8 +1,8 @@
 # Viva Prep — Taimoor Ahmad (23i-0639)
 
-## Factual Git Summary (`git shortlog -sn` at `fe4c5be`)
-- Repository commit count: `rayyanazmat` (16), `50022005` (7), `Copilot` (1), `Taimoor` (1).
-- `[TODO: Add Taimoor's policy/scoring review commit SHA per HUMAN_TODO.md.]`
+## Factual Git Summary (`git shortlog -sn --all` through `9f80321`)
+- Repository commit counts: `rayyanazmat` (16), `50022005` (8), `Taimoor Ahmad` / `Taimoor` (6), `Copilot` (1).
+- Taimoor's commits: `739d4b6`, `e398dc7`, `11b60a8`, `15b12bd`, `fac43d0`, `9f80321` (A4 documentation package, LaTeX/PDF generation, verification scripts, A3/A4 alignment).
 
 ## Rapid-Fire Q&A (Policy, Scoring, Modes, Evaluation, Written Work, Security)
 

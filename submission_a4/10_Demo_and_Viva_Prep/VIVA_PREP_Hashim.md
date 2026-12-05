@@ -1,8 +1,8 @@
 # Viva Prep — Hashim Rahim (23i-0028)
 
-## Factual Git Summary (`git shortlog -sn` at `fe4c5be`)
-- Repository commit count: `rayyanazmat` (16), `50022005` (7), `Copilot` (1), `Taimoor` (1).
-- `[TODO: Confirm exact GitHub username mapping and add Hashim's local ingestion/retrieval review commit SHA per HUMAN_TODO.md.]`
+## Factual Git Summary (`git shortlog -sn --all` through `9f80321`)
+- Repository commit counts: `rayyanazmat` (16), `50022005` (8), `Taimoor Ahmad` / `Taimoor` (6), `Copilot` (1).
+- Hashim's commits (`50022005`): `d85baca`, `da20435`, `e981df4`, `9a10553`, `7d15148`, `45ef668`, `7a4bf40` (ingestion, retrieval, viva generation/policy, evaluation harness, A3 submission docs).
 
 ## Rapid-Fire Q&A (Architecture, AI, Evaluation, Written Work, Deployment, Security)
 
