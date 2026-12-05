@@ -1,0 +1,51 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref}
+
+\title{\textbf{VivaPrep: Draft Group Self-Evaluation}\\Assignment 4 --- Pure Product Track (Checkpoints B1--G1)}
+\author{Hashim Rahim (23i-0028) \quad Taimoor Ahmad (23i-0639)\\
+Supervisor: Dr. Akhtar Jamil \quad|\quad FAST NUCES, Islamabad Campus (Section A)}
+\date{Commit: \texttt{fe4c5be} \quad|\quad 2026-12-05}
+
+\begin{document}
+\maketitle
+
+\section{Rubric Alignment Summary}
+This draft self-evaluation maps current repository evidence at commit \texttt{fe4c5be} against Assignment~4 Pure Product checkpoints (\textbf{E1--E5, F1--F4, G1}) using conservative rubric levels: \textbf{Full (100\%)}, \textbf{Partial ($\approx 60\%$)}, \textbf{Minimal ($\approx 30\%$)}, and \textbf{Missing (0\%)}. Final scores are decided by the team and graders.
+
+\begin{longtable}{@{}p{2.3cm}p{2.2cm}p{4.6cm}p{5.0cm}@{}}
+\caption{Conservative Draft Self-Evaluation (Pure Product Track)} \\
+\toprule
+\textbf{Checkpoint} & \textbf{Draft Level} & \textbf{Verified Evidence} & \textbf{Remaining Gap} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Checkpoint} & \textbf{Draft Level} & \textbf{Verified Evidence} & \textbf{Remaining Gap} \\
+\midrule
+\endhead
+\textbf{E1} System description (4) & Partial ($\approx 60\%$) & LaTeX demo paper drafted (\texttt{submission\_a4/paper/main.tex}) with architecture diagram \& AI/deterministic table. & Compile PDF, insert real UI screenshots, fill \texttt{[TODO]} metadata. \\
+\textbf{E2} AI components \& eval (4) & Partial ($\approx 60\%$) & All AI components justified with prompt versions \& safeguards; smoke evals wired. & Human labels missing; comparison model hit HTTP~429. \\
+\textbf{E3} Demo scenario \& writing (4) & Partial ($\approx 60\%$) & IEEEtran template used, 8 verified citations in \texttt{reference\_check.csv}, 2 failure cases described. & Verify 4--6 page count after LaTeX compilation; add screenshots. \\
+\textbf{E4} Product eval report (8) & Partial ($\approx 60\%$) & 13/13 functional cases pass; 68/68 backend tests pass; perf/safety smoke runs documented. & Needs 50+ injection cases, 200+ perf requests, and 2-rater labels. \\
+\textbf{E5} Product documents (5) & Minimal ($\approx 30\%$) & \texttt{docs/openapi.json} and \texttt{docs/ARCHITECTURE.md} exist in repo. & \texttt{03\_Product\_Documents/} (PRD, user guide, runbook) pending next step. \\
+\textbf{F1} README (1) & Full (100\%) & \texttt{README.md} covers setup, Docker, tests, evals, and honest status. & Add public deployed URL once deployed. \\
+\textbf{F2} Architecture doc (2) & Full (100\%) & \texttt{docs/ARCHITECTURE.md} with Mermaid diagram, data model, AI vs. deterministic table. & Export vector diagram for \texttt{04\_Shared\_Docs/}. \\
+\textbf{F3} AI card (2) & Partial ($\approx 60\%$) & \texttt{docs/AI\_INVENTORY.md} documents models, prompts, evals, and safeguards. & Package formatted AI card in \texttt{04\_Shared\_Docs/}. \\
+\textbf{F4} Investor pitch (5) & Partial ($\approx 60\%$) & Interactive HTML pitch (\texttt{07\_Investor\_Pitch.html}) with 9 main slides, Lean Canvas, speaker script. & Fill \texttt{[TODO]} funding amount/pricing and export PDF/PPTX if required. \\
+\textbf{G1} Live demo (3) & Minimal ($\approx 30\%$) & Local production Compose + 2/2 Playwright journeys pass; \texttt{docs/DEMO\_SCRIPT.md} exists. & Live public deployment, team rehearsal, and 2 failure-case dry runs. \\
+\textbf{G2} Viva (8/member) & N/A (Oral) & Individual oral examination during defense. & Team walkthrough and per-member \texttt{VIVA\_PREP\_*.md}. \\
+\bottomrule
+\end{longtable}
+
+\section{Deductions Self-Check}
+\begin{itemize}
+    \item \textbf{Thin wrapper / AI for deterministic work:} \textbf{Clear.} AST parsing, call graph, retrieval RRF, span validation, scoring, timers, and mutation keys are strictly deterministic.
+    \item \textbf{Unreproducible results / unverified references:} \textbf{Clear.} All numbers trace to \texttt{eval/results/}; missing human labels are explicitly marked \texttt{AWAITING\_HUMAN\_LABELS}; all 8 citations are verified in \texttt{paper/reference\_check.csv}.
+    \item \textbf{Exposed secrets:} \textbf{Clear.} Gitleaks scanned 21 commits with 0 leaks; CI enforces full-history scanning.
+    \item \textbf{AI tool declaration:} \textbf{Pending sign-off.} Drafted in \texttt{08\_AI\_Tool\_Declaration/main.tex}; requires member confirmation and signatures.
+\end{itemize}
+
+\end{document}
+

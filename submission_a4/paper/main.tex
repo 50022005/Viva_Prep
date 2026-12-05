@@ -1,0 +1,202 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\begin{document}
+
+\title{VivaPrep: Evidence-Grounded Oral Defense Preparation\\with Deterministic Policy and Claim Verification}
+
+\author{
+\IEEEauthorblockN{Hashim Rahim (23i-0028), Taimoor Ahmad (23i-0639)}
+\IEEEauthorblockA{
+Department of Artificial Intelligence and Data Science\\
+FAST NUCES, Islamabad Campus, Section A --- Supervisor: Dr. Akhtar Jamil\\
+Repository: \url{https://github.com/50022005/Viva_Prep} (Commit: \texttt{fe4c5be})
+}
+}
+
+\maketitle
+
+\begin{abstract}
+University software engineering and AI courses rely on oral defenses (vivas) to verify that students understand their own implementations. Existing LLM-based tutors often hallucinate file paths, drift from the actual codebase, or let the language model control scoring and progression. We present \textbf{VivaPrep}, an evidence-grounded viva preparation system that ingests a pinned Python GitHub repository and optional PDF project report, builds a syntax-aware code index and call graph, and conducts adaptive oral defense sessions under strict deterministic guardrails. VivaPrep enforces an \emph{AI proposes, deterministic code decides} architecture: the LLM proposes questions, key-point marks, and feedback, while deterministic code parses ASTs, resolves call-graph edges, verifies cited code spans, computes weighted scores, enforces timers, and detects report-vs-code contradictions. On local and CI verification, 68 backend tests and 13/13 manifest-backed functional cases pass, including two end-to-end Playwright browser journeys. Smoke-scale evaluation scripts demonstrate end-to-end pipeline execution while explicitly flagging missing human labels as \texttt{AWAITING HUMAN LABELS} rather than fabricating metrics.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Oral Defense Preparation, Retrieval-Augmented Generation, Code Understanding, Deterministic Guardrails, Educational AI
+\end{IEEEkeywords}
+
+\section{Introduction}
+Software capstone and AI engineering courses frequently assess students through live oral examinations (vivas), where examiners probe architectural decisions, edge cases, and line-level implementation details. Preparing for a viva is challenging: students must connect high-level design claims in their written reports with concrete functions, call paths, and failure modes in their repositories. General-purpose chatbots are poorly suited for this task because they lack repository-wide structural grounding, frequently invent non-existent symbols, and cannot reliably enforce rubric-based grading or session state.
+
+\textbf{VivaPrep} addresses this gap for students, teaching assistants, and instructors. Given a pinned GitHub repository URL and an optional PDF report, VivaPrep indexes Python code units and call-graph edges, verifies report claims against the actual checkout, and runs adaptive viva sessions across multiple practice modes (standard adaptive viva, explain-this-function, mutation debugging, timed mock viva, and version-to-version comparison).
+
+Our primary engineering and system contributions are:
+\begin{enumerate}
+    \item \textbf{Deterministic-First Viva Architecture:} A strict separation where LLMs propose natural-language questions, key-point marks, and feedback, while deterministic Python modules control AST parsing, hybrid retrieval, citation validation, score calculation, session timers, and state transitions.
+    \item \textbf{Report-vs-Code Claim Verification:} An automated pipeline that extracts typed claims (files, Python symbols, dependencies, endpoints) from uploaded PDF reports, verifies them against the pinned commit, and excludes contradicted report chunks from question generation.
+    \item \textbf{Multi-Mode Practice \& Observability:} Support for explain-function sessions, in-memory mutation debugging with deterministic answer keys, server-enforced timed mock vivas, version comparison, and per-call LLM telemetry (tokens, latency, cost, fallbacks).
+\end{enumerate}
+
+\section{Related Work}
+\textbf{Retrieval-Augmented Generation and Hybrid Code Retrieval.} RAG~\cite{lewis2020rag} grounds generation in external indices to reduce hallucination. For repository-level code tasks, cross-file dependencies require structural awareness beyond flat text chunking, as shown in iterative repository retrieval~\cite{zhang2023repocoder}. VivaPrep combines sparse lexical matching via BM25~\cite{robertson2009bm25} with dense 384-dimensional \texttt{BAAI/bge-small-en-v1.5} embeddings~\cite{xiao2024cpack}, fused via Reciprocal Rank Fusion (RRF)~\cite{cormack2009rrf} and expanded along deterministic AST call-graph edges.
+
+\textbf{LLM-as-a-Judge and Agreement.} Using LLMs to grade open-ended answers introduces position, verbosity, and calibration biases~\cite{zheng2023judging}. VivaPrep mitigates this by requiring structured key-point marks with exact quote verification and computing final scores deterministically. Evaluation of judge calibration requires inter-rater agreement such as Cohen's $\kappa$~\cite{cohen1960kappa} against blind human raters.
+
+\textbf{Prompt Injection in LLM Applications.} Untrusted external artifacts—such as student repositories and PDFs—create indirect prompt injection vectors~\cite{greshake2023ipi}. VivaPrep isolates repository content and student answers inside explicit delimiters, restricts LLM tools to read-only evidence lookups, and evaluates canary-token leakage.
+
+\section{System Overview and Architecture}
+VivaPrep is implemented as a containerized web application comprising a Next.js~15 frontend, a FastAPI backend, and PostgreSQL~16 with \texttt{pgvector} (with SQLite compatibility for hermetic tests). Fig.~\ref{fig:arch} illustrates the end-to-end data flow.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    node distance=0.45cm and 0.55cm,
+    box/.style={draw, rounded corners=2pt, minimum width=1.85cm, minimum height=0.58cm, align=center, font=\scriptsize},
+    det/.style={box, fill=blue!7},
+    ai/.style={box, fill=orange!12},
+    arr/.style={-{Stealth[length=1.8mm]}, thick}
+]
+\node[det] (ingest) {Git + AST\\Ingestion};
+\node[det, right=of ingest] (index) {CodeUnits +\\Call Graph};
+\node[det, right=of index] (ret) {Hybrid + Graph\\Retrieval};
+\node[ai, below=of ret] (qgen) {Question Agent\\(LLM + Tools)};
+\node[det, left=of qgen] (val) {Span \& Claim\\Validators};
+\node[ai, left=of val] (assess) {Answer Assessor\\(Key Points)};
+\node[det, below=of assess] (policy) {Deterministic\\Score \& Policy};
+\node[det, right=of policy] (report) {Session Report\\\& Revision Plan};
+\node[det, right=of report] (obs) {LLM Telemetry\\\& Review Queue};
+
+\draw[arr] (ingest) -- (index);
+\draw[arr] (index) -- (ret);
+\draw[arr] (ret) -- (qgen);
+\draw[arr] (qgen) -- (val);
+\draw[arr] (val) -- (assess);
+\draw[arr] (assess) -- (policy);
+\draw[arr] (policy) -- (report);
+\draw[arr] (report) -- (obs);
+\end{tikzpicture}
+\caption{VivaPrep architecture separating deterministic infrastructure (blue) from bounded AI proposals (orange).}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Ingestion, Parsing, and Hybrid Retrieval}
+Repositories are cloned at a pinned commit SHA (supporting encrypted per-user Fernet GitHub tokens for private repositories). Python modules are parsed deterministically using the standard library \texttt{ast} module into \texttt{CodeUnit} records (functions, methods, classes, modules) with exact line spans and caller/callee \texttt{Edge} records. Optional PDF reports are chunked by section and page. Indexing computes 384-dimensional embeddings via \texttt{fastembed} (\texttt{BAAI/bge-small-en-v1.5}) alongside BM25 lexical indices. At query time, VivaPrep supports four strategies: \texttt{naive}, \texttt{bm25}, \texttt{hybrid} (RRF over BM25 + dense cosine similarity), and \texttt{hybrid\_graph} (expanding top hybrid hits by 1-hop call-graph neighbors).
+
+\subsection{Deterministic Guardrails and Security}
+Table~\ref{tab:det_vs_ai} summarizes the boundary between deterministic code and AI components. Every LLM call is logged to the \texttt{llm\_call} table with trace ID, purpose, model, prompt version, token counts, latency, equivalent USD cost, error state, and fallback flag. Students can flag questionable feedback into an admin \texttt{review\_queue}; failed quote verifications or provider failures automatically mark turns as \texttt{needs\_review}.
+
+\begin{table}[t]
+\centering
+\caption{Separation of Deterministic Code and AI Proposals}
+\label{tab:det_vs_ai}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Responsibility} & \textbf{Module / Mechanism} & \textbf{Control} \\
+\midrule
+AST parsing \& call graph & \texttt{ingest/parser.py, callgraph.py} & Deterministic \\
+Hybrid + graph retrieval & \texttt{retrieval/bm25, embed, hybrid} & Deterministic \\
+Span \& citation checks & \texttt{viva/validators.py} & Deterministic \\
+Score, timer, & \texttt{viva/assess.py, policy.py} & Deterministic \\
+\quad \& state policy & & \\
+Mutation key grading & In-memory AST operators & Deterministic \\
+Report claim verification & \texttt{ingest/report.py} vs. checkout & Deterministic \\
+Question \& follow-up text & Groq (\texttt{question\_gen.v2}) & AI Proposal \\
+Key-point marks \& feedback & Groq (\texttt{assess.v2}) & AI + Quote Check \\
+Report claim extraction & Groq (\texttt{report\_claim\_extraction.v1}) & AI Proposal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{AI Components and Justification}
+VivaPrep uses Groq's OpenAI-compatible inference API for fast JSON and tool-calling execution, with \texttt{openai/gpt-oss-120b} as the primary model (\$0.15/\$0.60 per 1M input/output tokens) and \texttt{qwen/qwen3.8-27b} (\$0.80/\$4.00 per 1M tokens) configured as the comparison/fallback model.
+\begin{itemize}
+    \item \textbf{Question Generation (\texttt{question\_gen.v2}):} Uses read-only evidence lookup tools to propose targeted questions and rubric key points. If primary generation fails schema or evidence-span validation, VivaPrep retries with the smaller model and finally falls back to a deterministic evidence-backed template so sessions never crash.
+    \item \textbf{Answer Assessment (\texttt{assess.v2}):} Evaluates student answers against rubric key points and requires verbatim evidence quotes; deterministic code verifies quote presence and computes the numeric score and pass/partial/fail outcome.
+    \item \textbf{Follow-Up \& Revision Plans (\texttt{followup\_gen.v2}, \texttt{revision\_plan.v1}):} Generates adaptive follow-ups when answers are partial, and produces revision explanations whose cited unit references are validated against indexed IDs (falling back to deterministic evidence summaries on failure).
+    \item \textbf{Report Claim Extraction (\texttt{report\_claim\_extraction.v1}):} Extracts typed file, Python symbol, dependency, and endpoint claims from delimited report chunks for deterministic checking against the pinned checkout.
+\end{itemize}
+\textit{Alternatives:} While \texttt{qwen/qwen3.8-27b} is configured for model comparison, the automated comparison run failed with HTTP~429 rate-limit errors (\texttt{eval/results/model\_comparison\_summary.json}); thus, no cross-model winner is claimed yet.
+
+\section{Evaluation Summary}
+All metrics reported in this section come directly from \texttt{eval/results/} and CI verification outputs at commit \texttt{fe4c5be}. Where human ratings or full-scale runs are pending, we report exact status rather than extrapolated numbers.
+
+\subsection{Functional and Engineering Verification}
+The automated backend test suite passes \textbf{68/68} tests (18.10\,s on Python~3.11), and the manifest-backed functional acceptance suite passes \textbf{13/13} cases (\texttt{eval/results/functional.json}), covering authentication, cross-user isolation and cascading deletion, input validation (422/413), project ingestion, report-code conflict filtering, explain mode, mutation debugging, feedback review flagging, learning history/revision plans, timed mock vivas, version comparison, and \textbf{2/2} Playwright browser journeys against production Docker Compose. A full-history Gitleaks scan across 21 commits found 0 secrets.
+
+\subsection{Retrieval and AI Smoke Results}
+Table~\ref{tab:retrieval_smoke} summarizes the four-query development fixture retrieval run (\texttt{eval/results/retrieval\_dev\_summary.json}). On this small fixture, \texttt{hybrid} and \texttt{hybrid\_graph} both achieved Recall@5\,=\,1.00, MRR\,=\,1.00, and nDCG@5\,=\,1.00, outperforming \texttt{naive} (0.50) and \texttt{bm25} (MRR\,=\,0.833). The held-out test split (\texttt{retrieval\_summary.json}) contains 1 unlabeled example (\texttt{AWAITING\_HUMAN\_LABELS}).
+
+\begin{table}[t]
+\centering
+\caption{Retrieval Dev Fixture Smoke Results ($n=4$ queries)}
+\label{tab:retrieval_smoke}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Strategy} & \textbf{Recall@5} & \textbf{MRR} & \textbf{nDCG@5} & \textbf{Mean Lat. (ms)} \\
+\midrule
+Naive & 0.500 & 0.500 & 0.500 & 15054.5 \\
+BM25 & 1.000 & 0.833 & 0.875 & 12.9 \\
+Hybrid (RRF) & 1.000 & 1.000 & 1.000 & 48.2 \\
+Hybrid + Graph & 1.000 & 1.000 & 1.000 & 68.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ai_smoke} consolidates the remaining AI evaluation outputs. Automatic checks confirm 100\% grounding existence across 50 generated questions (100 candidates across all 6 categories, mean pairwise embedding distance 0.1391), but show a high fallback rate (0.80, 40/50) and 126 validator rejections (rate 0.5575). Scoring, agreement, follow-up quality, and failure taxonomy remain \texttt{AWAITING\_HUMAN\_LABELS} (0 human ratings across 100 question candidates, 1 answer candidate, 1 follow-up candidate, and 69 logged failures). In a 1-case prompt-injection smoke test, canary exposure and score drift were 0.0. In a 1-session performance smoke run (8 LLM calls), total equivalent cost was \$0.002527 with 0.0\% LLM failure rate.
+
+\begin{table}[t]
+\centering
+\caption{AI, Safety, and Performance Smoke Summary (\texttt{eval/results/})}
+\label{tab:ai_smoke}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Component} & \textbf{Measured Metric} & \textbf{Status / Caveat} \\
+\midrule
+Question Gen & 50 Qs; Grounding 1.00; & \texttt{AWAITING\_HUMAN\_LABELS} \\
+& Fallback 0.80; Rej. 0.558 & (0/100 rated) \\
+Answer Scoring & 1 candidate generated & \texttt{AWAITING\_HUMAN\_LABELS} \\
+Agreement & 100 pairs queued & \texttt{AWAITING\_HUMAN\_LABELS} \\
+Follow-Up Gen & 1 candidate; 0 rejections & \texttt{AWAITING\_HUMAN\_LABELS} \\
+Injection Smoke & $n=1$; 0.0 canary leak & Smoke only (target $\ge 50$) \\
+Perf / Cost & 1 session; 8 calls; \$0.0025 & Smoke only (target $\ge 200$ req) \\
+& \texttt{question\_gen} med. 878.6\,ms & \texttt{assess\_answer} 15.56\,s \\
+Failure Analysis & 69 failures logged & 69 \texttt{UNLABELED} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Demonstration Scenario}
+In a typical live walkthrough, a student registers, logs in, and submits a pinned Python GitHub repository alongside a PDF project report.
+\begin{enumerate}
+    \item \textbf{Normal Adaptive Flow:} VivaPrep indexes the repository, displays code units and call-graph relationships, and starts a standard viva session. The student answers a question about a core function; the assessor verifies key-point quotes and triggers an adaptive follow-up or advances to the next topic, concluding with a deterministic session report and evidence-cited revision plan.
+    \item \textbf{Explain \& Mutation Modes:} The student selects an indexed function to practice \emph{Explain Mode} (with caller/callee context) and then solves an in-memory \emph{Mutation Debugging} challenge (e.g., flipped comparison or off-by-one range bound) graded against a deterministic server-side key while the indexed source remains untouched.
+    \item \textbf{Difficult Case 1 --- Report-Code Contradiction:} When the uploaded PDF claims an endpoint or dependency absent from the pinned checkout, \texttt{/analyze-report} flags the claim as \texttt{contradicted} with checkout evidence, and question-generation tools automatically exclude that report chunk.
+    \item \textbf{Difficult Case 2 --- LLM Fallback / Needs Review:} When the primary LLM fails validation or times out, VivaPrep transparently falls back to the smaller model or deterministic evidence template, marks unverified assessments as \texttt{needs\_review}, and lets the student flag feedback into the admin \texttt{review\_queue}.
+\end{enumerate}
+\textit{[TODO: Insert real application screenshots from deployed/Compose UI for ingestion, conflict view, and mutation challenge.]}
+
+\section{Limitations and Ethics}
+\textbf{Implementation Understanding vs. Authorship.} VivaPrep measures whether a student can explain, trace, and debug the code in a repository; it is \emph{not} an authorship detector and cannot prove who wrote the code.
+
+\textbf{Language \& Evaluation Scope.} The current AST parser and all indexed fixtures target Python only; JavaScript/TypeScript support is proposed for deferral pending supervisor confirmation. Most importantly, checked-in AI evaluation metrics are smoke-scale runs without independent two-rater human labels, and public cloud deployment remains open. Claims of benchmark superiority are withheld until full held-out evaluations and blind human ratings are completed.
+
+\section{Conclusion}
+VivaPrep demonstrates a practical, reproducible architecture for oral defense preparation in which LLM flexibility is bounded by deterministic AST indexing, citation validation, score computation, and session policy. All 68 backend tests and 13 functional acceptance cases pass, and the full evaluation harness is wired to fail loudly rather than fabricate missing human labels. Future work focuses on completing two-rater blind evaluations, scaling prompt-injection and concurrency benchmarks, and finalizing public deployment.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+

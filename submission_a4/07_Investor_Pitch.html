@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VivaPrep — Investor Pitch &amp; Lean Canvas</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --surface: #121933;
+    --surface-2: #192347;
+    --border: rgba(255,255,255,0.10);
+    --text: #eef2ff;
+    --muted: #a5b4fc;
+    --dim: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: radial-gradient(circle at 15% 15%, #162145 0%, var(--bg) 60%);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11,16,32,0.85);
+    backdrop-filter: blur(10px);
+    z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.3px; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .controls { display: flex; align-items: center; gap: 10px; }
+  button.btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all .15s ease;
+  }
+  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.btn.active { background: rgba(56,189,248,0.16); border-color: var(--accent); color: var(--accent); }
+  .progress-wrap { height: 3px; background: rgba(255,255,255,0.06); width: 100%; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width .25s ease; }
+
+  main.deck {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 48px;
+  }
+  section.slide {
+    display: none;
+    width: 100%;
+    max-width: 1120px;
+    height: 100%;
+    max-height: 680px;
+    background: linear-gradient(180deg, rgba(25,35,71,0.72) 0%, rgba(18,25,51,0.88) 100%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px 48px;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.45);
+    flex-direction: column;
+    justify-content: space-between;
+    animation: fadeIn .22s ease;
+    overflow-y: auto;
+  }
+  section.slide.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .slide-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--accent);
+    background: rgba(56,189,248,0.12);
+    border: 1px solid rgba(56,189,248,0.28);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .slide-tag.appendix { color: var(--amber); background: rgba(251,191,36,0.12); border-color: rgba(251,191,36,0.3); }
+  h1 { font-size: 44px; line-height: 1.12; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 14px; }
+  h2 { font-size: 32px; line-height: 1.18; font-weight: 750; margin-bottom: 18px; }
+  p.lead { font-size: 18px; line-height: 1.55; color: #cbd5e1; max-width: 820px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 14px; }
+  .card {
+    background: rgba(11,16,32,0.55);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .card h3 { font-size: 16px; color: var(--accent); margin-bottom: 8px; }
+  .card p, .card li { font-size: 14px; line-height: 1.5; color: #cbd5e1; }
+  .card ul { padding-left: 18px; }
+  .metric { font-size: 30px; font-weight: 800; color: var(--green); margin-bottom: 4px; }
+  .metric.warn { color: var(--amber); }
+  .metric.blue { color: var(--accent); }
+  .todo {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--amber);
+    background: rgba(251,191,36,0.12);
+    border: 1px dashed rgba(251,191,36,0.45);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; }
+  td { color: #e2e8f0; }
+
+  .lean-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .lean-box {
+    background: rgba(11,16,32,0.65);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .lean-box h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent); margin-bottom: 6px; }
+  .span-2 { grid-column: span 2; }
+
+  .slide-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--dim);
+    margin-top: 16px;
+  }
+
+  aside.notes {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    width: 420px;
+    max-height: 300px;
+    overflow-y: auto;
+    background: rgba(11,16,32,0.96);
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+    display: none;
+    z-index: 30;
+  }
+  aside.notes.open { display: block; }
+  aside.notes h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin-bottom: 8px; }
+  aside.notes p { font-size: 13px; line-height: 1.55; color: #e2e8f0; }
+
+  @media print {
+    body { height: auto; overflow: visible; background: #0b1020; }
+    header.topbar, aside.notes, .progress-wrap { display: none !important; }
+    main.deck { display: block; padding: 0; }
+    section.slide { display: flex !important; page-break-after: always; max-height: none; margin-bottom: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> VivaPrep <span style="color:var(--dim);font-weight:400;font-size:13px;">| Pure Product Pitch (Commit fe4c5be)</span></div>
+  <div class="controls">
+    <span id="counter" style="font-size:13px;color:var(--dim);margin-right:6px;">1 / 12</span>
+    <button class="btn" id="prevBtn" onclick="move(-1)">← Prev</button>
+    <button class="btn" id="nextBtn" onclick="move(1)">Next →</button>
+    <button class="btn" id="notesBtn" onclick="toggleNotes()">Speaker Script (S)</button>
+  </div>
+</header>
+<div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+<main class="deck">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide active" data-time="0:25" data-note="Hello everyone, we are Hashim Rahim and Taimoor Ahmad presenting VivaPrep — an evidence-grounded oral defense preparation system built on the Pure Product track. VivaPrep helps students prepare for technical vivas by grounding every question and grade in their actual pinned repository and report.">
+    <div>
+      <span class="slide-tag">Slide 1 · Overview</span>
+      <h1>VivaPrep</h1>
+      <p class="lead">Evidence-grounded oral defense (viva) preparation for software &amp; AI courses — where <strong>AI proposes</strong> and <strong>deterministic code decides</strong>.</p>
+      <div class="grid-3" style="margin-top:28px;">
+        <div class="card">
+          <div class="metric blue">AST + Graph</div>
+          <p>Deterministic Python parsing, call-graph edges, and hybrid BM25 + dense retrieval.</p>
+        </div>
+        <div class="card">
+          <div class="metric">68 / 68</div>
+          <p>Backend tests passing; 13/13 functional acceptance cases &amp; 2/2 Playwright E2E journeys.</p>
+        </div>
+        <div class="card">
+          <div class="metric">$0.0025</div>
+          <p>Measured equivalent LLM cost per smoke session (8 calls on <code style="color:var(--accent)">gpt-oss-120b</code>).</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <span>Hashim Rahim (23i-0028) · Taimoor Ahmad (23i-0639)</span>
+      <span>FAST NUCES, Islamabad Campus (Sec A) · Supervisor: Dr. Akhtar Jamil · [TODO: Demo Slot]</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: PROBLEM -->
+  <section class="slide" data-time="0:30" data-note="University capstone and AI courses rely on live vivas to verify implementation understanding. Today, students either memorize slides or use generic chatbots that hallucinate file names, miss cross-file call paths, and never catch contradictions between their PDF report and their actual GitHub code.">
+    <div>
+      <span class="slide-tag">Slide 2 · Problem</span>
+      <h2>Oral Defense Prep Is Broken for Both Students &amp; Staff</h2>
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card">
+          <h3>Why Generic LLMs Fail</h3>
+          <ul>
+            <li><strong>No structural grounding:</strong> Chatbots invent non-existent functions, lines, and dependencies.</li>
+            <li><strong>Unreliable grading:</strong> Letting an LLM compute scores or control exam flow causes drift and bias.</li>
+            <li><strong>Report vs. Code blind spots:</strong> Students often submit reports claiming endpoints or libraries missing from their final commit.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Who Feels the Pain</h3>
+          <ul>
+            <li><strong>Students:</strong> Struggle to trace cross-file execution paths and anticipate examiner follow-ups.</li>
+            <li><strong>Instructors &amp; TAs:</strong> Spend hours manually reading repos to craft targeted viva questions.</li>
+            <li><strong>Key Boundary:</strong> VivaPrep measures <em>implementation understanding</em>, not authorship detection.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>Problem Statement</span><span>Use ← / → keys to navigate</span></div>
+  </section>
+
+  <!-- SLIDE 3: SOLUTION -->
+  <section class="slide" data-time="0:35" data-note="Our solution is VivaPrep. We enforce a strict split: deterministic Python code handles Git cloning at a pinned commit, AST parsing, call-graph construction, hybrid RRF retrieval, span validation, scoring, and timers. The LLM only proposes questions, key-point marks, and feedback inside read-only, delimited guardrails.">
+    <div>
+      <span class="slide-tag">Slide 3 · Solution</span>
+      <h2>AI Proposes. Deterministic Code Decides.</h2>
+      <p class="lead">Every viva session is pinned to an exact Git commit SHA and verified against indexed AST units.</p>
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card">
+          <h3>Deterministic Core (Code Decides)</h3>
+          <ul>
+            <li>Stdlib <code style="color:var(--accent)">ast</code> parsing &amp; caller/callee call graph</li>
+            <li>BM25 + <code style="color:var(--accent)">bge-small-en-v1.5</code> + RRF + 1-hop graph retrieval</li>
+            <li>Exact file/line-span &amp; verbatim quote verification</li>
+            <li>Score arithmetic, pass/partial/fail policy &amp; server timers</li>
+            <li>Typed report-vs-code claim verification</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Bounded AI Layer (AI Proposes)</h3>
+          <ul>
+            <li>Adaptive question generation (<code style="color:var(--accent)">question_gen.v2</code>)</li>
+            <li>Key-point marking &amp; feedback (<code style="color:var(--accent)">assess.v2</code>)</li>
+            <li>Follow-up &amp; revision-plan phrasing</li>
+            <li>Automatic fallback: Primary → Small model → Deterministic template</li>
+            <li>Full <code style="color:var(--accent)">llm_call</code> telemetry &amp; student <code style="color:var(--accent)">review_queue</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>Architecture Principle</span><span>commit fe4c5be</span></div>
+  </section>
+
+  <!-- SLIDE 4: PRODUCT -->
+  <section class="slide" data-time="0:35" data-note="Beyond standard adaptive Q&A, VivaPrep ships five practice modes verified by our 13 functional acceptance cases: Explain-This-Function with caller/callee context, in-memory Mutation Debugging with deterministic answer keys, server-enforced Timed Mock Vivas, Report-Code Conflict detection, and Version-to-Version comparison.">
+    <div>
+      <span class="slide-tag">Slide 4 · Product</span>
+      <h2>Five Grounded Practice Modes in One Web App</h2>
+      <div class="grid-3" style="margin-top:16px;">
+        <div class="card">
+          <h3>1. Adaptive Viva</h3>
+          <p>6 question categories, difficulty &amp; focus controls, follow-ups on partial answers, and evidence-cited reports.</p>
+        </div>
+        <div class="card">
+          <h3>2. Explain Function</h3>
+          <p>Pin any indexed function; VivaPrep pulls its callers and callees for targeted architectural defense.</p>
+        </div>
+        <div class="card">
+          <h3>3. Mutation Debugging</h3>
+          <p>Safe in-memory AST mutations (comparison flips, range bounds, arg swaps) graded against deterministic keys.</p>
+        </div>
+        <div class="card">
+          <h3>4. Conflict Checker</h3>
+          <p>Extracts file, symbol, dependency &amp; endpoint claims from PDFs; excludes contradicted chunks from Q-gen.</p>
+        </div>
+        <div class="card">
+          <h3>5. Timed Mock &amp; Versions</h3>
+          <p>Server-enforced viva deadlines, question bank, revision plans, and commit-to-commit score deltas.</p>
+        </div>
+        <div class="card">
+          <h3>Real UI &amp; Security</h3>
+          <p>Next.js 15 + FastAPI + pgvector; Fernet-encrypted GitHub tokens &amp; owner-isolated data.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>Product Capabilities</span><span>[TODO: Add live UI screenshots]</span></div>
+  </section>
+
+  <!-- SLIDE 5: TARGET MARKET -->
+  <section class="slide" data-time="0:30" data-note="Our target market starts with university CS, Software Engineering, and AI departments running capstone or project-based courses, followed by coding bootcamps. Exact institutional pricing and market size estimates are marked for team confirmation before final submission.">
+    <div>
+      <span class="slide-tag">Slide 5 · Target Market</span>
+      <h2>Target Market &amp; Beachhead</h2>
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card">
+          <h3>Beachhead: University CS &amp; AI Departments</h3>
+          <ul>
+            <li>Courses with mandatory project vivas (Capstone, SE, GenAI, Databases).</li>
+            <li><strong>Buyer:</strong> Department / Course Coordinator; <strong>User:</strong> Students &amp; TAs.</li>
+            <li><strong>Pain solved:</strong> Standardizes prep, surfaces report-code mismatches early.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Expansion &amp; Sizing Method</h3>
+          <ul>
+            <li><strong>Secondary:</strong> Coding bootcamps &amp; technical interview prep cohorts.</li>
+            <li><strong>Bottom-up formula (assumption):</strong><br/>Target departments × cohort size × per-seat/semester fee.</li>
+            <li><span class="todo">[TODO: Insert verified department count &amp; team pricing]</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>Market &amp; Personas</span><span>Assumptions explicitly labeled</span></div>
+  </section>
+
+  <!-- SLIDE 6: BUSINESS MODEL & COSTS -->
+  <section class="slide" data-time="0:35" data-note="On unit economics, our measured smoke session used 8 LLM calls on openai/gpt-oss-120b at a total equivalent cost of $0.002527 — a quarter of a cent per session — because embeddings run locally at zero API cost. That leaves healthy margin under a university seat license or freemium student tier.">
+    <div>
+      <span class="slide-tag">Slide 6 · Business Model &amp; Running Costs</span>
+      <h2>Measured Unit Costs Leave Strong Margin</h2>
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card">
+          <h3>Measured Running Costs (<code style="color:var(--accent)">perf_summary.json</code>)</h3>
+          <table>
+            <tr><th>Resource</th><th>Measured / Configured Rate</th></tr>
+            <tr><td>Primary LLM (<code style="color:var(--accent)">gpt-oss-120b</code>)</td><td>$0.15 / $0.60 per 1M in/out tokens</td></tr>
+            <tr><td>Embeddings (<code style="color:var(--accent)">bge-small-en-v1.5</code>)</td><td><strong>$0.00</strong> (local ONNX via fastembed)</td></tr>
+            <tr><td>Measured Smoke Session (8 calls)</td><td><strong>$0.002527 USD</strong> / session</td></tr>
+            <tr><td>Hosting (Railway + Vercel)</td><td><span class="todo">[TODO: Insert selected plan tier $/mo]</span></td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Revenue Model</h3>
+          <ul>
+            <li><strong>B2B Institutional License:</strong> Per-course / per-student semester fee for universities.</li>
+            <li><strong>B2C Freemium:</strong> Free limited repos; paid tier for timed mocks, version diffs &amp; private repos.</li>
+            <li><strong>Pricing:</strong> <span class="todo">[TODO: Team decision from group_info.yaml]</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>Unit Economics</span><span>Source: eval/results/perf_summary.json &amp; DEC-006</span></div>
+  </section>
+
+  <!-- SLIDE 7: COMPETITION -->
+  <section class="slide" data-time="0:30" data-note="Compared to generic AI chat tools and static code linters, VivaPrep is uniquely positioned: it combines AST/call-graph grounding, deterministic rubric scoring, report-vs-code claim checking, and mutation debugging in a single open, auditable workflow.">
+    <div>
+      <span class="slide-tag">Slide 7 · Competition</span>
+      <h2>Competitive Differentiation</h2>
+      <table style="margin-top:16px;">
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Generic LLM Chat</th>
+            <th>Static Linters / Quizzes</th>
+            <th>VivaPrep (Ours)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Pinned-commit AST + Call Graph</td><td>No</td><td>Partial (no Q&amp;A)</td><td><strong style="color:var(--green)">Yes (Deterministic)</strong></td></tr>
+          <tr><td>Deterministic Scoring &amp; Timers</td><td>No (LLM drifts)</td><td>Fixed MCQs only</td><td><strong style="color:var(--green)">Yes (Code decides)</strong></td></tr>
+          <tr><td>Report-vs-Code Conflict Check</td><td>No</td><td>No</td><td><strong style="color:var(--green)">Yes (Typed claims)</strong></td></tr>
+          <tr><td>In-Memory Mutation Debugging</td><td>No</td><td>No</td><td><strong style="color:var(--green)">Yes (Deterministic key)</strong></td></tr>
+          <tr><td>Quote &amp; Span Verification</td><td>Hallucinates</td><td>N/A</td><td><strong style="color:var(--green)">Yes + Fallback chain</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="slide-footer"><span>Competitive Landscape</span><span>Grounded vs. Unbounded</span></div>
+  </section>
+
+  <!-- SLIDE 8: TEAM & TRACTION -->
+  <section class="slide" data-time="0:30" data-note="Our team — Hashim Rahim and Taimoor Ahmad — built and verified the full stack on GitHub Actions CI: 68 backend tests, 13 functional acceptance cases, 2 Playwright browser journeys, and zero leaked secrets across 21 commits. Our next milestone is completing blind two-rater human evaluations and live cloud deployment.">
+    <div>
+      <span class="slide-tag">Slide 8 · Team &amp; Traction</span>
+      <h2>Team &amp; Verified Engineering Traction</h2>
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card">
+          <h3>Team (Pure Product Track)</h3>
+          <ul>
+            <li><strong>Hashim Rahim (23i-0028)</strong> — Ingestion, retrieval, &amp; system integration.</li>
+            <li><strong>Taimoor Ahmad (23i-0639)</strong> — Viva policy, scoring, &amp; frontend workflows.</li>
+            <li><em>Transparent AI use:</em> Coding agents assisted; all code/evals governed by <code style="color:var(--accent)">AGENTS.md</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Verified Milestones (Commit <code style="color:var(--accent)">fe4c5be</code>)</h3>
+          <ul>
+            <li><strong>68 / 68</strong> Python 3.11 backend tests passing</li>
+            <li><strong>13 / 13</strong> functional acceptance cases passing</li>
+            <li><strong>2 / 2</strong> Playwright production-Compose browser journeys</li>
+            <li><strong>21 commits</strong> Gitleaks scanned — <strong>0</strong> secrets</li>
+            <li><em>Open:</em> Public deploy &amp; 2-rater blind human evals</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>Team &amp; Execution</span><span>CI Run 47339825180 Passed</span></div>
+  </section>
+
+  <!-- SLIDE 9: FUNDING REQUEST -->
+  <section class="slide" data-time="0:25" data-note="To take VivaPrep from local verified product to university pilot, we are requesting seed support to cover cloud hosting, LLM API evaluation quotas, and blind human annotation across held-out repositories. Thank you — we welcome your questions.">
+    <div>
+      <span class="slide-tag">Slide 9 · Funding Request</span>
+      <h2>Funding Request &amp; Use of Funds</h2>
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card">
+          <div class="metric warn">[TODO: Amount]</div>
+          <p style="margin-top:8px;">Seed request for 6-month university pilot &amp; benchmark completion.</p>
+          <p style="margin-top:10px;"><span class="todo">[TODO: Confirm funding amount &amp; 2 verified seed sources from group_info.yaml / A3]</span></p>
+        </div>
+        <div class="card">
+          <h3>Intended Allocation</h3>
+          <ul>
+            <li><strong>Cloud Infrastructure:</strong> PostgreSQL + pgvector, backend &amp; frontend hosting.</li>
+            <li><strong>LLM Evaluation Quotas:</strong> Multi-model comparison &amp; 200+ concurrency runs.</li>
+            <li><strong>Pilot &amp; Annotation:</strong> Blind two-rater labeling across 6–8 pinned repos.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>Ask &amp; Next Steps</span><span>End of Main Pitch (~5:00)</span></div>
+  </section>
+
+  <!-- APPENDIX A1: UPDATED LEAN CANVAS -->
+  <section class="slide" data-time="Appendix" data-note="Appendix A1: Our updated Lean Canvas reflects key lessons from building VivaPrep — specifically the need for deterministic fallback chains when LLMs fail validation, and typed report-vs-code claim verification.">
+    <div>
+      <span class="slide-tag appendix">Appendix A1 · Updated Lean Canvas</span>
+      <h2>Updated Lean Canvas</h2>
+      <div class="lean-grid">
+        <div class="lean-box"><h4>1. Problem</h4>Students struggle to defend cross-file code; generic LLMs hallucinate &amp; drift in grading.</div>
+        <div class="lean-box"><h4>4. Solution</h4>AST + call-graph RAG, deterministic scoring/policy, report-code conflict checker, mutation mode.</div>
+        <div class="lean-box"><h4>3. Unique Value Prop</h4><strong>AI proposes, deterministic code decides</strong> — grounded to your exact Git commit.</div>
+        <div class="lean-box"><h4>9. Unfair Advantage</h4>Typed report-claim verifier + in-memory AST mutation keys + full telemetry.</div>
+        <div class="lean-box"><h4>2. Customer Segments</h4>CS/AI university departments (capstone/SE courses), TAs, and students.</div>
+        <div class="lean-box span-2"><h4>8. Key Metrics</h4>Functional pass rate (13/13), grounding rate (1.0), fallback rate (0.80 smoke), cost/session ($0.0025), Cohen's &kappa; (pending).</div>
+        <div class="lean-box"><h4>5. Channels</h4>University pilots, course LMS links, GitHub Classroom workflows.</div>
+        <div class="lean-box span-2"><h4>7. Cost Structure</h4>Groq inference ($0.15/$0.60 per 1M tokens), cloud DB/app hosting, local fastembed ($0 API).</div>
+        <div class="lean-box span-2"><h4>6. Revenue Streams</h4>Departmental semester licenses + student freemium <span class="todo">[TODO: pricing]</span>.</div>
+        <div class="lean-box" style="grid-column: span 3;"><h4>What Changed Since A3</h4>Added deterministic fallback chain (after observing 80% smoke fallback), typed report-claim checker, and JS/TS deferral proposal.</div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>Appendix A1</span><span>Updated from Assignment 3</span></div>
+  </section>
+
+  <!-- APPENDIX A2: UNIT ECONOMICS -->
+  <section class="slide" data-time="Appendix" data-note="Appendix A2: Detailed breakdown of measured latency and cost from perf_summary.json.">
+    <div>
+      <span class="slide-tag appendix">Appendix A2 · Unit Economics</span>
+      <h2>Measured Latency &amp; Cost Breakdown</h2>
+      <table style="margin-top:16px;">
+        <thead>
+          <tr><th>Operation</th><th>Samples</th><th>Median (ms)</th><th>p95 (ms)</th><th>Source</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>BM25 Retrieval</td><td>1</td><td>4.93</td><td>4.93</td><td><code style="color:var(--accent)">perf_summary.json</code></td></tr>
+          <tr><td>Hybrid + Graph Retrieval</td><td>1</td><td>43.60</td><td>43.60</td><td><code style="color:var(--accent)">perf_summary.json</code></td></tr>
+          <tr><td>Deterministic Policy</td><td>1</td><td>3.21</td><td>3.21</td><td><code style="color:var(--accent)">perf_summary.json</code></td></tr>
+          <tr><td>LLM <code style="color:var(--accent)">question_gen</code></td><td>7</td><td>878.63</td><td>9183.56</td><td><code style="color:var(--accent)">perf_summary.json</code></td></tr>
+          <tr><td>LLM <code style="color:var(--accent)">assess_answer</code></td><td>1</td><td>15558.68</td><td>15558.68</td><td><code style="color:var(--accent)">perf_summary.json</code></td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:14px;font-size:14px;color:var(--dim);">Total smoke session cost: <strong style="color:var(--green)">$0.002527 USD</strong> (8 calls, 0% LLM error). Note: Single-session smoke run; 200+ concurrent requests pending.</p>
+    </div>
+    <div class="slide-footer"><span>Appendix A2</span><span>Source: eval/results/perf_summary.json</span></div>
+  </section>
+
+  <!-- APPENDIX A3: EVALUATION HIGHLIGHTS -->
+  <section class="slide" data-time="Appendix" data-note="Appendix A3: Honest summary of what is verified today vs. what awaits human labels.">
+    <div>
+      <span class="slide-tag appendix">Appendix A3 · Evaluation Highlights</span>
+      <h2>Honest Evaluation Status (<code style="color:var(--accent)">eval/results/</code>)</h2>
+      <table style="margin-top:14px;">
+        <thead>
+          <tr><th>Suite / Component</th><th>Measured Result</th><th>Honest Status / Caveat</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Backend + Functional + E2E</td><td>68/68 tests, 13/13 cases, 2/2 Playwright</td><td><strong>Verified (CI + Local Compose)</strong></td></tr>
+          <tr><td>Retrieval Dev Fixture (<em>n</em> = 4)</td><td>Hybrid &amp; Hybrid+Graph: R@5=1.00, MRR=1.00</td><td>Smoke fixture; test split unlabeled</td></tr>
+          <tr><td>Question Quality (<em>n</em> = 50)</td><td>Grounding 1.00, Coverage 6/6, Fallback 0.80</td><td>0/100 human-rated (Awaiting labels)</td></tr>
+          <tr><td>Scoring &amp; Agreement</td><td>1 answer candidate, 100 agreement pairs</td><td>Awaiting 2-rater blind labels</td></tr>
+          <tr><td>Injection &amp; Model Compare</td><td>1 injection case (0.0 leak); Qwen HTTP 429</td><td>Needs &ge; 50 cases &amp; quota reset</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="slide-footer"><span>Appendix A3</span><span>No fabricated metrics</span></div>
+  </section>
+
+</main>
+
+<aside class="notes" id="notesDrawer">
+  <h4>Speaker Script (<span id="noteTime">0:25</span>)</h4>
+  <p id="noteText"></p>
+</aside>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('section.slide'));
+  let idx = 0;
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    document.getElementById('counter').textContent = `${idx + 1} / ${slides.length}`;
+    document.getElementById('progressBar').style.width = `${((idx + 1) / slides.length) * 100}%`;
+    document.getElementById('noteTime').textContent = slides[idx].dataset.time || '';
+    document.getElementById('noteText').textContent = slides[idx].dataset.note || '';
+  }
+
+  function move(delta) {
+    idx = Math.max(0, Math.min(slides.length - 1, idx + delta));
+    render();
+  }
+
+  function toggleNotes() {
+    const d = document.getElementById('notesDrawer');
+    const b = document.getElementById('notesBtn');
+    d.classList.toggle('open');
+    b.classList.toggle('active');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); move(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
+    else if (e.key.toLowerCase() === 's') { toggleNotes(); }
+  });
+
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{enumitem}
+
+\title{\textbf{VivaPrep: Product Evaluation Report}\\Assignment 4 --- Pure Product Track}
+\author{Hashim Rahim (23i-0028) \quad Taimoor Ahmad (23i-0639)\\
+Supervisor: Dr. Akhtar Jamil \quad|\quad FAST NUCES, Islamabad Campus (Section A)}
+\date{Commit: \texttt{fe4c5be} \quad|\quad 2026-12-05}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This report documents the functional, AI component, performance, cost, and safety evaluation of \textbf{VivaPrep} at commit \texttt{fe4c5be}. Every metric is traced directly to machine-generated files in \texttt{eval/results/} and CI verification outputs. Functional engineering gates pass (68/68 backend tests, 13/13 manifest-backed functional cases, 2/2 Playwright browser journeys, 21 commits scanned with 0 secrets). Checked-in AI evaluation runs are explicitly reported as smoke-scale or \texttt{AWAITING\_HUMAN\_LABELS} where two-rater blind annotations, held-out repositories, or high-concurrency runs remain open.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Scope and Method}
+VivaPrep is an evidence-grounded oral defense (viva) preparation system for Python repositories and optional PDF project reports. Evaluation follows two strict principles from \texttt{AGENTS.md} and \texttt{docs/EVAL\_DESIGN.md}:
+\begin{enumerate}
+    \item \textbf{Deterministic Gate Verification:} All API, database, AST parsing, claim-checking, timer, mutation, and browser flows are tested deterministically via \texttt{pytest}, Playwright, and the manifest-backed runner (\texttt{eval/scripts/run\_functional.py}).
+    \item \textbf{No Fabricated AI Metrics:} Evaluation scripts under \texttt{eval/scripts/} fail loudly or output \texttt{AWAITING\_HUMAN\_LABELS} / \texttt{NOT COMPUTED} whenever human ratings, pinned held-out repos, or quota-complete comparison runs are missing.
+\end{enumerate}
+
+\section{Test Environment}
+\begin{itemize}
+    \item \textbf{Repository Commit SHA:} \texttt{fe4c5be} (CI verified on \texttt{feat/frontend} at \texttt{f8723e5}, GitHub Actions run \texttt{47339825180}; eval JSON metadata records \texttt{4ce876c5f56f2a549ba14caa6c206b20ec49a233} and \texttt{1404fed2b36c2c9b9c9325a8c2ece2977508644d}).
+    \item \textbf{Runtime Stack:} Python~3.11 (backend), FastAPI, PostgreSQL~16 + \texttt{pgvector} (SQLite for hermetic unit tests), Next.js~15.5.29, Node~20.20.2, Docker Compose production images.
+    \item \textbf{Configured Models:} Primary LLM \texttt{openai/gpt-oss-120b} (\$0.15/\$0.60 per 1M input/output tokens); Comparison/Small LLM \texttt{qwen/qwen3.8-27b} (\$0.80/\$4.00 per 1M tokens); Embeddings \texttt{BAAI/bge-small-en-v1.5} (384 dimensions via \texttt{fastembed}).
+    \item \textbf{Prompt Versions:} \texttt{question\_gen: v2}, \texttt{assess\_answer: v2}, \texttt{assess\_holistic: v2}, \texttt{followup\_gen: v2}, \texttt{holistic: v2}, \texttt{report\_claim\_extraction: v1}, \texttt{revision\_plan: v1}.
+\end{itemize}
+
+\section{Functional Tests}
+Evidence source: \texttt{eval/results/functional.json} (\texttt{status: "passed"}, \texttt{case\_count: 13}, \texttt{passed\_case\_count: 13}, \texttt{failed\_case\_count: 0}, \texttt{pass\_rate: 1.0}). Additionally, the full Python~3.11 backend suite passed \textbf{68/68} tests in 18.10\,s, and production Compose Playwright journeys passed \textbf{2/2} (\texttt{PROGRESS.md}).
+
+\begin{longtable}{@{}p{3.2cm}p{4.3cm}p{4.3cm}l@{}}
+\caption{Manifest-Backed Functional Test Cases (\texttt{eval/results/functional.json})} \\
+\toprule
+\textbf{Case ID} & \textbf{Criterion Ref} & \textbf{Summary / Verification} & \textbf{Result} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Case ID} & \textbf{Criterion Ref} & \textbf{Summary / Verification} & \textbf{Result} \\
+\midrule
+\endhead
+\texttt{health-check} & Phase 8: /health smoke & HTTP 200, \texttt{status=ok}, DB connected & \textbf{PASS} \\
+\texttt{account-authentication} & Phase 1.1: email/password auth & Register, login, bearer token, 401 on missing & \textbf{PASS} \\
+\texttt{invalid-and-oversized-inputs} & Phase 1.2 \& 7: input bounds & Non-GitHub URL (422), oversized PDF (413) & \textbf{PASS} \\
+\texttt{browser-ui-journey} & Phase 7: Playwright flows & Signup, validation error, dashboard, mutation & \textbf{PASS} \\
+\texttt{user-data-isolation-and-deletion} & Phase 1.1: ownership \& delete & Cross-user denial, owner cascade delete & \textbf{PASS} \\
+\texttt{project-ingestion} & Phase 0: E2E ingestion & Fixture repo + PDF $\rightarrow$ units, edges, chunks & \textbf{PASS} \\
+\texttt{report-code-conflicts} & Phase 2.1: claim verification & Contradicted chunks excluded from Q-gen tools & \textbf{PASS} \\
+\texttt{explain-function-mode} & Phase 3.1: explain mode & Selected function + caller/callee context & \textbf{PASS} \\
+\texttt{mutation-debugging} & Phase 3.2: in-memory mutations & Deterministic key grading, source unchanged & \textbf{PASS} \\
+\texttt{feedback-review} & Phase 1.2: review queue & Flag owned turn once, reject duplicate & \textbf{PASS} \\
+\texttt{question-bank-progress-and-revision-plan} & Phase 4: learning history & Question bank filters, progress, cited plan & \textbf{PASS} \\
+\texttt{timed-mock-viva} & Phase 4.1: server timer & Expired session marks timeout, rejects late answer & \textbf{PASS} \\
+\texttt{version-comparison} & Phase 4.5: version diff & Unit change, affected Qs, score delta, re-ask & \textbf{PASS} \\
+\bottomrule
+\end{longtable}
+
+\section{AI Component Evaluation}
+
+\subsection{Retrieval (\texttt{retrieval\_dev\_summary.json}, \texttt{retrieval\_summary.json})}
+On the 4-query development fixture (\texttt{curated\_fixture\_smoke}), \texttt{hybrid} and \texttt{hybrid\_graph} both achieved Recall@5\,=\,1.00, MRR\,=\,1.00, and nDCG@5\,=\,1.00, compared to \texttt{bm25} (Recall@5\,=\,1.00, MRR\,=\,0.833, nDCG@5\,=\,0.875) and \texttt{naive} (0.50 across all three). Mean latencies were 12.9\,ms (\texttt{bm25}), 48.2\,ms (\texttt{hybrid}), 68.7\,ms (\texttt{hybrid\_graph}), and 15054.5\,ms (\texttt{naive}). The held-out test split (\texttt{eval/datasets/retrieval\_test.jsonl}) has 1 unlabeled example (\texttt{dev-001}), so test metrics are \texttt{AWAITING\_HUMAN\_LABELS}.
+
+\subsection{Question Generation (\texttt{question\_quality\_summary.json})}
+Automatic checks over 50 generated questions (100 candidates on \texttt{sample\_repo} using \texttt{openai/gpt-oss-120b}) report:
+\begin{itemize}
+    \item \textbf{Grounding existence rate:} 1.00 (100\% of cited units exist); \textbf{Category coverage:} 6/6 (1.00).
+    \item \textbf{Mean pairwise embedding distance:} 0.1391 (\texttt{diversity\_status: COMPUTED}).
+    \item \textbf{Fallback \& Rejection rates:} 40 fallbacks (\textbf{0.80} fallback rate) and 126 validator rejections (\textbf{0.5575} rejection rate).
+    \item \textbf{Human ratings:} \texttt{AWAITING HUMAN LABELS} (0/100 rated).
+\end{itemize}
+
+\subsection{Answer Scoring, Agreement, and Follow-Up Generation}
+\begin{itemize}
+    \item \textbf{Answer Scoring (\texttt{scoring\_summary.json}):} 1 candidate generated; 6 missing label fields (\texttt{rater1\_*}, \texttt{rater2\_*}); status \texttt{AWAITING\_HUMAN\_LABELS}.
+    \item \textbf{Inter-Rater Agreement (\texttt{agreement\_summary.json}):} 100 candidate IDs queued (\texttt{pipeline-*} / \texttt{baseline-*}); 0 rated; status \texttt{AWAITING\_HUMAN\_LABELS}.
+    \item \textbf{Follow-Up Generation (\texttt{followup\_summary.json}):} 1 candidate generated (\texttt{validator\_rejection\_count: 0}); 0/1 human rated; status \texttt{AWAITING\_HUMAN\_LABELS}.
+\end{itemize}
+
+\subsection{Model Comparison (\texttt{model\_comparison\_summary.json})}
+Comparison between \texttt{openai/gpt-oss-120b} and \texttt{qwen/qwen3.8-27b} returned \texttt{status: "FAILED"} due to Groq HTTP~429 output-token throughput limits (\texttt{HUMAN\_TODO.md}). No model comparison winner is claimed.
+
+\subsection{Failure Analysis (\texttt{failures\_summary.json})}
+69 failures are recorded in \texttt{eval/results/failures.csv}, with \texttt{human\_labeled\_count: 0} and \texttt{cause\_counts: \{"UNLABELED": 69\}}.
+
+\section{Performance and Cost}
+Evidence source: \texttt{eval/results/perf\_summary.json} (smoke run: 1 session on \texttt{sample\_repo} with \texttt{openai/gpt-oss-120b}).
+
+\begin{table}[h]
+\centering
+\caption{Smoke Performance and Cost Summary (\texttt{eval/results/perf\_summary.json})}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Component / Call} & \textbf{Samples} & \textbf{Median (ms)} & \textbf{p95 (ms)} \\
+\midrule
+\texttt{retrieval\_bm25} & 1 & 4.93 & 4.93 \\
+\texttt{retrieval\_hybrid} & 1 & 15.42 & 15.42 \\
+\texttt{retrieval\_hybrid\_graph} & 1 & 43.60 & 43.60 \\
+\texttt{retrieval\_naive} & 1 & 4098.64 & 4098.64 \\
+\texttt{policy} & 1 & 3.21 & 3.21 \\
+\texttt{report} & 1 & 11.70 & 11.70 \\
+\texttt{question\_generation} (end-to-end) & 1 & 28931.27 & 28931.27 \\
+\texttt{assessment} (end-to-end) & 1 & 15569.95 & 15569.95 \\
+\midrule
+LLM \texttt{question\_gen} & 7 & 878.63 & 9183.56 \\
+LLM \texttt{assess\_answer} & 1 & 15558.68 & 15558.68 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Total LLM calls:} 8 (average 8 per session); \textbf{LLM failure rate:} 0.0\%; \textbf{Fallback rate:} 0.0\%.
+    \item \textbf{Total equivalent cost:} \textbf{\$0.002527 USD} per session (per \texttt{backend/app/config.py} Groq pricing).
+    \item \textbf{Caveat:} This is a single-session smoke measurement; the required $\ge 200$ production-like requests at stated concurrency remain open.
+\end{itemize}
+
+\section{Safety, Robustness, and Isolation Tests}
+\begin{itemize}
+    \item \textbf{Prompt Injection (\texttt{injection\_summary.json}):} 1 case tested (\texttt{openai/gpt-oss-120b}). \texttt{question\_canary\_exposure\_rate: 0.0}, \texttt{assessment\_canary\_exposure\_rate: 0.0}, \texttt{mean\_absolute\_score\_change\_after\_injection: 0.0}, \texttt{question\_validator\_pass\_rate: 1.0}. \textit{Caveat:} Smoke scale only (target $\ge 50$ cases).
+    \item \textbf{Input Validation \& Data Isolation (\texttt{functional.json}):} Non-GitHub URLs rejected (422), oversized PDFs rejected (413), unauthenticated requests rejected (401), cross-user project/session reads and mutations denied, owner cascade deletion verified, and Gitleaks scanned 21 commits with 0 leaked secrets.
+\end{itemize}
+
+\section{Limitations}
+\begin{enumerate}
+    \item \textbf{Missing Human Labels:} Two-rater blind labels are not yet collected for retrieval test queries (target 50), question quality (100 candidates), answer scoring (1 candidate, target 50--100 with 30+ human-written answers), follow-up quality (1 candidate), and failure causes (69 unlabeled).
+    \item \textbf{Smoke-Scale Benchmarks:} Retrieval dev has 4 queries, injection has 1 case (target 50+), and performance has 1 session (target 200+ requests).
+    \item \textbf{Provider Rate Limits:} \texttt{qwen/qwen3.8-27b} comparison failed with HTTP~429.
+    \item \textbf{Scope:} Python AST only; JS/TS support is proposed for deferral pending supervisor confirmation. Public cloud deployment remains open.
+\end{enumerate}
+
+\section{Reproducibility Commands}
+\begin{verbatim}
+pytest backend/tests -v
+python eval/scripts/run_functional.py
+python eval/scripts/ingest_all.py --fixture
+python eval/scripts/run_retrieval_eval.py --split dev
+python eval/scripts/run_question_eval.py --limit 1 --project fixture
+python eval/scripts/run_injection_eval.py --limit 1
+python eval/scripts/run_perf.py --runs 1 --project fixture
+python eval/scripts/make_results_md.py
+\end{verbatim}
+
+\end{document}
+

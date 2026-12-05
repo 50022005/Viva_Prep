@@ -1,0 +1,66 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\title{\textbf{VivaPrep: AI Tool Declaration}\\Assignment 4 --- Pure Product Track}
+\author{Hashim Rahim (23i-0028) \quad Taimoor Ahmad (23i-0639)\\
+Supervisor: Dr. Akhtar Jamil \quad|\quad FAST NUCES, Islamabad Campus (Section A)}
+\date{Commit: \texttt{fe4c5be} \quad|\quad 2026-12-05}
+
+\begin{document}
+\maketitle
+
+\section{Purpose of This Declaration}
+This document provides a factual, repository-verified declaration of all AI coding tools, hosted foundation models, and documentation assistants used in developing and documenting \textbf{VivaPrep}, derived from \texttt{docs/AI\_TOOL\_DECLARATION.md}, \texttt{docs/AI\_INVENTORY.md}, and \texttt{docs/DECISIONS.md}.
+
+\section{AI Coding and Documentation Assistants Used}
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}p{3.6cm}p{5.2cm}p{5.2cm}@{}}
+\toprule
+\textbf{Tool / Agent} & \textbf{Purpose in Project} & \textbf{Human Review \& Boundaries} \\
+\midrule
+Coding Agents \& Copilot SDK (VS Code) & Proposed backend/frontend implementations, Groq configuration, typed claim verifier, observability UI, test suites, deployment scaffolding, CI secret scanning, and candidate rating-sheet scripts. & Team members remain responsible for reviewing all diffs, running tests locally/CI, supplying credentials, deploying, and completing blind human ratings. \\
+Document Drafting Agent & Drafted LaTeX sources for Assignment 4 deliverables (\texttt{submission\_a4/}) strictly from repository files and verified citations. & Team members must inspect compiled PDFs, verify \texttt{[TODO]} fields, and confirm all team contributions before submission. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Hosted and Embedded AI Models Inside the Product}
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}p{3.6cm}p{3.8cm}p{2.2cm}p{4.4cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Model / Version} & \textbf{Prompt} & \textbf{Deterministic Safeguard} \\
+\midrule
+Question Generation & \texttt{openai/gpt-oss-120b} (fallback: \texttt{qwen/qwen3.8-27b}) & \texttt{question\_gen.v2} & Read-only evidence tools, span validator, deterministic template fallback \\
+Answer Assessment & \texttt{openai/gpt-oss-120b} & \texttt{assess.v2} & Quote verification, deterministic score \& outcome computation \\
+Follow-Up Generation & \texttt{openai/gpt-oss-120b} & \texttt{followup\_gen.v2} & Deterministic policy transitions \\
+Report Claim Extraction & \texttt{openai/gpt-oss-120b} & \texttt{report\_claim\_extraction.v1} & Delimited input, schema check, deterministic checkout verification \\
+Revision Plan Explanation & \texttt{openai/gpt-oss-120b} & \texttt{revision\_plan.v1} & Exact indexed unit reference check, deterministic fallback \\
+Dense Embeddings & \texttt{BAAI/bge-small-en-v1.5} (384d, \texttt{fastembed}) & N/A & Local ONNX execution; deterministic RRF + AST graph \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{What AI Tools Did NOT Do}
+\begin{itemize}
+    \item AI tools did \textbf{not} fabricate evaluation scores or create human ground-truth labels (all unrated sheets remain marked \texttt{AWAITING\_HUMAN\_LABELS}).
+    \item AI tools did \textbf{not} perform public cloud deployment or supply production credentials.
+    \item AI tools did \textbf{not} replace deterministic code for AST parsing, call-graph construction, score arithmetic, timer enforcement, or access control.
+\end{itemize}
+
+\section{Team Contributions \& Sign-Off}
+\textit{Note: \texttt{git shortlog -sn} at commit \texttt{fe4c5be} records commits under \texttt{rayyanazmat} (16), \texttt{50022005} (7), \texttt{Copilot} (1), and \texttt{Taimoor} (1). The team must confirm final member attribution and review commitments below before submission:}
+\begin{itemize}
+    \item \textbf{Hashim Rahim (23i-0028):} [TODO: confirm ingestion/retrieval review, local test runs, and commit attribution].
+    \item \textbf{Taimoor Ahmad (23i-0639):} [TODO: confirm policy/scoring review, viva session runs, and commit attribution].
+    \item \textbf{Note on \texttt{docs/AI\_TOOL\_DECLARATION.md}:} [TODO: confirm whether Rayyan Azmat (22P-0507) listed in \texttt{docs/AI\_TOOL\_DECLARATION.md} is an active member or artifact from prior template; align with \texttt{group\_info.yaml}].
+\end{itemize}
+
+\vspace{0.8cm}
+\noindent\textbf{Member Signatures:} \underline{\hspace{5cm}} \quad \underline{\hspace{5cm}}
+
+\end{document}
+

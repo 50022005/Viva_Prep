@@ -1,0 +1,10 @@
+key,title,authors,venue,year,doi_or_url,verification_method,status
+lewis2020rag,"Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks","Patrick Lewis et al.",NeurIPS,2020,https://arxiv.org/abs/2005.11401,"Web search + arXiv record",verified
+cormack2009rrf,"Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods","Gordon V. Cormack, Charles L. A. Clarke, Stefan Buttcher",SIGIR,2009,10.1145/1571941.1572114,"Web search + DOI record",verified
+robertson2009bm25,"The Probabilistic Relevance Framework: BM25 and Beyond","Stephen Robertson, Hugo Zaragoza","Foundations and Trends in Information Retrieval",2009,10.1561/1500000019,"Web search + DOI record",verified
+cohen1960kappa,"A Coefficient of Agreement for Nominal Scales","Jacob Cohen","Educational and Psychological Measurement",1960,10.1177/001316446002000104,"Web search + DOI record",verified
+zheng2023judging,"Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena","Lianmin Zheng et al.",NeurIPS,2023,https://arxiv.org/abs/2306.05685,"Web search + arXiv record",verified
+greshake2023ipi,"Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection","Kai Greshake et al.","ACM AISec",2023,https://arxiv.org/abs/2302.12173,"Web search + arXiv record",verified
+zhang2023repocoder,"RepoCoder: Repository-Level Code Completion Through Iterative Retrieval and Generation","Fengji Zhang et al.",EMNLP,2023,https://arxiv.org/abs/2303.12570,"Web search + arXiv record",verified
+xiao2024cpack,"C-Pack: Packed Resources To Advance General Chinese Embeddings","Shitao Xiao et al.",SIGIR,2024,https://arxiv.org/abs/2309.07597,"Web search + arXiv record",verified
+
