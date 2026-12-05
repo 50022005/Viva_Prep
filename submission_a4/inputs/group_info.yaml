@@ -9,13 +9,13 @@ members:
   - name: Taimoor Ahmad
     roll_number: 23i-0639
 repository_url: "https://github.com/50022005/Viva_Prep"
-deployed_url: "[TODO: Public Deployed Frontend URL]"
-backend_url: "[TODO: Public Deployed Backend URL]"
+deployed_url: "https://vivaprep-frontend.vercel.app/"
+backend_url: "https://vivaprep-production.up.railway.app/"
 commit_sha: fe4c5beb7eae13a49d5bde6c7ae5ae2309f58906
 demo_slot: "[TODO: Assigned Demo Date & Time]"
 funding_request_amount: "[TODO: Team Decision]"
 pricing_model: "[TODO: Team Decision (e.g., per-seat/semester)]"
 seed_funding_sources:
-  - "[TODO: Seed Funding Source 1 + verified eligibility URL]"
-  - "[TODO: Seed Funding Source 2 + verified eligibility URL]"
+  - "Ignite NGIRI (National Grassroots ICT Research Initiative) - Final-year undergrad ICT prototypes at HEC-recognized universities (https://ignite.org.pk)"
+  - "NIC Islamabad (National Incubation Center) - Zero-equity incubation/acceleration for Pakistani tech startups, idea to MVP/early growth (https://nicislamabad.com)"
 

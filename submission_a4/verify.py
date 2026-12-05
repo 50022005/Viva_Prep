@@ -4,6 +4,8 @@ from __future__ import annotations
 import csv
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,17 +39,8 @@ def check_references() -> list[str]:
     return issues
 
 
-def scan_todos() -> list[str]:
-    hits: list[str] = []
-    for path in sorted(SUB.rglob("*")):
-        if path.is_file() and path.suffix in {".md", ".tex", ".html", ".yaml", ".txt"}:
-            for idx, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
-                if "[TODO" in line:
-                    hits.append(f"{path.relative_to(SUB)}:{idx}: {line.strip()}")
-    return hits
-
-
-def check_eval_json_presence() -> list[str]:
+def check_numbers_and_eval() -> list[str]:
+    issues: list[str] = []
     required = [
         "functional.json",
         "retrieval_dev_summary.json",
@@ -55,23 +48,73 @@ def check_eval_json_presence() -> list[str]:
         "perf_summary.json",
         "injection_summary.json",
     ]
-    missing = [f for f in required if not (ROOT / "eval" / "results" / f).exists()]
-    return [f"Missing eval/results/{m}" for m in missing]
+    for f in required:
+        if not (ROOT / "eval" / "results" / f).exists():
+            issues.append(f"Missing eval/results/{f}")
+
+    if not issues:
+        func = json.loads((ROOT / "eval" / "results" / "functional.json").read_text(encoding="utf-8"))
+        perf = json.loads((ROOT / "eval" / "results" / "perf_summary.json").read_text(encoding="utf-8"))
+        paper_tex = (SUB / "paper" / "main.tex").read_text(encoding="utf-8")
+        if f"{func['passed_case_count']}/{func['case_count']}" not in paper_tex:
+            issues.append("Functional pass count mismatch in paper/main.tex")
+        if str(perf["total_equivalent_cost_usd"]) not in paper_tex:
+            issues.append("Perf cost mismatch in paper/main.tex")
+    return issues
+
+
+def check_pdfs_and_render_previews() -> list[str]:
+    issues: list[str] = []
+    pdfs = [
+        "01_Demo_Paper.pdf",
+        "02_Product_Evaluation_Report.pdf",
+        "08_AI_Tool_Declaration.pdf",
+        "09_Self_Evaluation.pdf",
+    ]
+    preview_dir = SUB / ".preview"
+    preview_dir.mkdir(exist_ok=True)
+    for name in pdfs:
+        p = SUB / name
+        if not p.exists():
+            issues.append(f"Missing compiled PDF: {name}")
+            continue
+        if shutil.which("pdfinfo"):
+            out = subprocess.check_output(["pdfinfo", str(p)], text=True)
+            m = re.search(r"Pages:\s+(\d+)", out)
+            if m and name == "01_Demo_Paper.pdf":
+                pages = int(m.group(1))
+                if not (4 <= pages <= 6):
+                    issues.append(f"01_Demo_Paper.pdf page count {pages} outside 4-6")
+        if shutil.which("pdftoppm"):
+            stem = preview_dir / p.stem
+            subprocess.run(["pdftoppm", "-png", "-r", "100", str(p), str(stem)], check=True)
+    return issues
+
+
+def scan_todos() -> list[str]:
+    hits: list[str] = []
+    for path in sorted(SUB.rglob("*")):
+        if ".preview" in path.parts:
+            continue
+        if path.is_file() and path.suffix in {".md", ".tex", ".html", ".yaml", ".txt"}:
+            for idx, line in enumerate(path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+                if "[TODO" in line:
+                    hits.append(f"{path.relative_to(SUB)}:{idx}: {line.strip()}")
+    return hits
 
 
 def main() -> None:
-    issues = check_references() + check_eval_json_presence()
+    issues = check_references() + check_numbers_and_eval() + check_pdfs_and_render_previews()
     todos = scan_todos()
-    print(f"Reference & eval issues: {len(issues)}")
+    print(f"Verification issues: {len(issues)}")
     for i in issues:
         print(f"  - {i}")
     print(f"Remaining [TODO] markers: {len(todos)}")
-    for t in todos[:15]:
+    for t in todos[:10]:
         print(f"  - {t}")
-    if len(todos) > 15:
-        print(f"  ... and {len(todos) - 15} more")
+    if len(todos) > 10:
+        print(f"  ... and {len(todos) - 10} more")
 
 
 if __name__ == "__main__":
     main()
-

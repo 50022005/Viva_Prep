@@ -3,7 +3,7 @@
 VivaPrep is an evidence-grounded viva preparation system for implementation understanding. It ingests a pinned Python GitHub repository and optional PDF report, indexes syntax-aware code units and call graphs, generates adaptive viva questions, assesses answers against key points, and produces session reports and revision plans.
 
 - **Track:** Pure Product | **Commit:** `fe4c5be`
-- **Deployed URL:** `[TODO: Add public deployed URL]`
+- **Deployed URL:** https://vivaprep-frontend.vercel.app/ (API: https://vivaprep-production.up.railway.app/)
 
 ## Quick Start (Docker)
 ```bash

@@ -3,13 +3,14 @@
 The core Assignment 4 documents, LaTeX sources, HTML pitch, and verification scripts are prepared in `submission_a4/`. The following items are deferred for the next team member to complete:
 
 ## 1. Supervisor Emails & Scope Confirmation
+- Copy `approval.pdf` and `submission_a3/` (not in this checkout yet) into `submission_a4/inputs/`.
 - Paste supervisor approval email into `submission_a4/inputs/supervisor_approval.txt`.
 - Paste supervisor reply on JS/TS deferral & proposal criteria into `submission_a4/inputs/supervisor_reply.txt`.
 
-## 2. Live Deployment & Links
-- Deploy backend + PostgreSQL (`pgvector`) (e.g., Railway) and frontend (Vercel).
-- Run `python scripts/smoke_deployed.py --base-url <backend-url> --repo-url <small-python-repo>` and `python scripts/export_openapi.py <backend-url>`.
-- Fill `deployed_url` and `backend_url` in `submission_a4/inputs/group_info.yaml`, `submission_a4/05_Links.md`, and `submission_a4/04_Shared_Docs/README.md`.
+## 2. Live Deployment & Links (URLs Added)
+- **Frontend:** https://vivaprep-frontend.vercel.app/
+- **Backend:** https://vivaprep-production.up.railway.app/
+- Run `python scripts/smoke_deployed.py --base-url https://vivaprep-production.up.railway.app --repo-url <small-python-repo>` and `python scripts/export_openapi.py https://vivaprep-production.up.railway.app`.
 
 ## 3. Real UI Screenshots
 Capture real screenshots from the running app (local Compose or deployed URL) and insert them into:
@@ -21,7 +22,7 @@ Capture real screenshots from the running app (local Compose or deployed URL) an
 - **Demo slot:** Assigned live defense date/time from course schedule.
 - **Funding amount:** Seed ask for the investor pitch (Slide 9).
 - **Pricing:** Chosen B2B/B2C pricing tier (Slide 5, Slide 6, Lean Canvas).
-- **2 seed funding sources:** Two real seed/grant programs (e.g., university/national/accelerator grants) with verified current eligibility URLs.
+*(Note: 2 verified seed funding sources — Ignite NGIRI & NIC Islamabad — are already added to `group_info.yaml` and Slide 9.)*
 
 ## 5. Team Attribution, Human Evals & Final Packaging
 - Resolve Rayyan Azmat (`22P-0507`) vs. Hashim Rahim (`23i-0028`) / Taimoor Ahmad (`23i-0639`) in `docs/AI_TOOL_DECLARATION.md` and `submission_a4/08_AI_Tool_Declaration/main.tex`.

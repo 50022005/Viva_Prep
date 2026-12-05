@@ -1,7 +1,7 @@
 # VivaPrep — Final Timed Live Demo Script (10 Minutes)
 
 **Presenters:** Hashim Rahim (`23i-0028`) & Taimoor Ahmad (`23i-0639`)
-**Target Environment:** Deployed Live App (`[TODO: Deployed URL]`) or `docker compose -f docker-compose.prod.yml up`
+**Target Environment:** Deployed Live App (https://vivaprep-frontend.vercel.app/ | API: https://vivaprep-production.up.railway.app/) or `docker compose -f docker-compose.prod.yml up`
 
 | Time | Presenter | Step & Action | Expected System Behaviour |
 |---|---|---|---|
