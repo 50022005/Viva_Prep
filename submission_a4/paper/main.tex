@@ -4,6 +4,7 @@
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
+\graphicspath{{submission_a4/screenshots/}{../screenshots/}}
 \usepackage{textcomp}
 \usepackage{xcolor}
 \usepackage{booktabs}
@@ -185,7 +186,15 @@ In a typical live walkthrough, a student registers, logs in, and submits a pinne
     \item \textbf{Difficult Case 1 --- Report-Code Contradiction:} When the uploaded PDF claims an endpoint or dependency absent from the pinned checkout, \texttt{/analyze-report} flags the claim as \texttt{contradicted} with checkout evidence, and question-generation tools automatically exclude that report chunk.
     \item \textbf{Difficult Case 2 --- LLM Fallback / Needs Review:} When the primary LLM fails validation or times out, VivaPrep transparently falls back to the smaller model or deterministic evidence template, marks unverified assessments as \texttt{needs\_review}, and lets the student flag feedback into the admin \texttt{review\_queue}.
 \end{enumerate}
-\textit{[TODO: Insert real application screenshots from deployed/Compose UI for ingestion, conflict view, and mutation challenge.]}
+Fig.~\ref{fig:ui} shows the live deployed VivaPrep interface during pinned-commit repository ingestion and in-memory mutation debugging.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{01_ingest_ready.png}\\[4pt]
+\includegraphics[width=\columnwidth]{05_mutation_debugging.png}
+\caption{Live VivaPrep UI (\texttt{vivaprep-frontend.vercel.app}): pinned repository ingestion ready state (top) and in-memory mutation debugging challenge (bottom).}
+\label{fig:ui}
+\end{figure}
 
 \section{Limitations and Ethics}
 \textbf{Implementation Understanding vs. Authorship.} VivaPrep measures whether a student can explain, trace, and debug the code in a repository; it is \emph{not} an authorship detector and cannot prove who wrote the code.

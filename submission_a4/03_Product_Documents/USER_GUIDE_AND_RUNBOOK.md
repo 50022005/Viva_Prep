@@ -2,10 +2,15 @@
 
 ## Part A: Student User Guide
 
-1. **Create Account & Project:** Register/log in on the frontend (`http://localhost:3000`), paste a public Python GitHub URL (or save a fine-grained `Contents: Read-only` token for private repos), and optionally upload a PDF report (<= 10 MB). `[TODO: Insert screenshot]`
-2. **Inspect Code & Report Conflicts:** Open the project dashboard to view indexed functions, call-graph edges, and `/analyze-report` claim statuses (`supported` vs. `contradicted`). `[TODO: Insert screenshot]`
-3. **Standard Adaptive Viva:** Choose difficulty and focus categories, answer questions, and review key-point marks with exact code quotes. Flag questionable feedback using **Flag for Review**. `[TODO: Insert screenshot]`
-4. **Explain Mode & Mutation Debugging:** Pick any indexed function for caller/callee-grounded explanation, or solve an in-memory mutation challenge (comparison flip, range bound, arg swap, guard removal). `[TODO: Insert screenshot]`
+1. **Create Account & Project:** Register/log in on the frontend (`https://vivaprep-frontend.vercel.app/` or `http://localhost:3000`), paste a public Python GitHub URL (or save a fine-grained `Contents: Read-only` token for private repos), and optionally upload a PDF report (<= 10 MB).
+   ![Project Ready State](../screenshots/01_ingest_ready.png)
+2. **Inspect Code, Question Bank & Report Conflicts:** Open the project dashboard to view indexed functions, call-graph edges, question-bank filters, and `/analyze-report` claim statuses (`supported` vs. `contradicted`).
+   ![Question Bank & Project Dashboard](../screenshots/02_question_bank.png)
+3. **Standard Adaptive Viva:** Choose difficulty and focus categories, answer questions, and review key-point marks with exact code quotes. Flag questionable feedback using **Flag for Review**.
+   ![Viva Configuration](../screenshots/03_viva_config.png)
+   ![Active Viva Session](../screenshots/04_viva_session.png)
+4. **Explain Mode & Mutation Debugging:** Pick any indexed function for caller/callee-grounded explanation, or solve an in-memory mutation challenge (comparison flip, range bound, arg swap, guard removal).
+   ![Mutation Debugging Challenge](../screenshots/05_mutation_debugging.png)
 5. **Timed Mock Viva, Question Bank, Progress & Versions:** Practice under server-enforced timers, filter past questions, view revision plans, and compare two pinned commits.
 
 ### Troubleshooting
