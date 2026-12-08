@@ -29,8 +29,8 @@ class EmbeddingService:
         try:
             from fastembed import TextEmbedding
 
-            # Lazy initialize fastembed model
-            self._model = TextEmbedding(model_name=self.model_name)
+            # Lazy initialize fastembed model with bounded threads to avoid OOM
+            self._model = TextEmbedding(model_name=self.model_name, threads=2)
             logger.info(f"Loaded fastembed model: {self.model_name}")
         except Exception as e:
             logger.warning(f"Could not initialize fastembed model ({e}). Using deterministic fallback.")
@@ -43,7 +43,7 @@ class EmbeddingService:
 
         if self._model is not None:
             try:
-                embeddings = list(self._model.embed(texts))
+                embeddings = list(self._model.embed(texts, batch_size=16))
                 return [emb.tolist() if hasattr(emb, "tolist") else list(emb) for emb in embeddings]
             except Exception as e:
                 logger.warning(f"Fastembed inference failed ({e}). Falling back to deterministic vector.")
